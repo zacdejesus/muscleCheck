@@ -84,7 +84,8 @@ struct GroupExerciseRows: View {
         .listRowInsets(Self.insets)
         .listRowSeparator(.hidden, edges: .top)
         .sheet(item: $logging) { ex in
-            SessionLogView(target: SessionLogTarget(exercise: ex)) { input in
+            SessionLogView(target: SessionLogTarget(exercise: ex), editable: ex,
+                           onEdit: { name, metric, icon in onEditExercise(ex, name, metric, icon) }) { input in
                 onLog(ex, input)
             }
         }

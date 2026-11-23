@@ -80,6 +80,10 @@ struct SessionLogView: View {
 
     let target: SessionLogTarget
     /// Callback receives canonical storage units (kg / seconds / meters).
+    /// When set, the title shows a pencil that opens the exercise editor (name, metric,
+    /// icon). Tapping the exercise is where people look for it, not only the swipe.
+    var editable: Exercise? = nil
+    var onEdit: ((String, MetricType, String) -> Void)? = nil
     let onSave: (SessionInput) -> Void
 
     @State private var weight: String = ""
@@ -87,6 +91,7 @@ struct SessionLogView: View {
     @State private var reps: Int = 0
     @State private var minutes: String = ""
     @State private var distanceKm: String = ""
+    @State private var isEditingExercise = false
     @Environment(\.dismiss) private var dismiss
 
     /// User-preferred unit, read once. Weights are always stored in kg; we convert at the edges.
@@ -200,7 +205,32 @@ struct SessionLogView: View {
             .padding()
             .navigationTitle(target.title)
             .navigationBarTitleDisplayMode(.inline)
+            .sheet(isPresented: $isEditingExercise) {
+                if let editable {
+                    ExerciseFormView(exercise: editable) { name, metric, icon in
+                        onEdit?(name, metric, icon)
+                        // The form below was built for the old name/metric: close it too.
+                        dismiss()
+                    }
+                }
+            }
             .toolbar {
+                if editable != nil, onEdit != nil {
+                    ToolbarItem(placement: .principal) {
+                        Button { isEditingExercise = true } label: {
+                            HStack(spacing: 6) {
+                                Text(target.title)
+                                    .font(.appHeadline)
+                                    .foregroundStyle(.primary)
+                                Image(systemName: "pencil")
+                                    .font(.appCaption)
+                                    .foregroundStyle(Color.brand)
+                            }
+                        }
+                        .accessibilityLabel(Text("group_edit_exercise"))
+                        .accessibilityIdentifier("session.editExercise")
+                    }
+                }
                 ToolbarItem(placement: .cancellationAction) {
                     Button("cancel") { dismiss() }
                 }

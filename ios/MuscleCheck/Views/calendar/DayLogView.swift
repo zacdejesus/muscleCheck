@@ -17,11 +17,14 @@ struct DayLogActions {
     var logGroup: (MuscleEntry, SessionInput?, Date) -> Void
     var deleteExerciseLog: (Exercise, MuscleEntry, Date) -> Void
     var unmarkGroup: (MuscleEntry, Date) -> Void
+    /// Name, metric, icon from the editor the session log's title opens.
+    var editExercise: (Exercise, String, MetricType, String, MuscleEntry) -> Void
 
     /// For previews: a read-only History.
     static let none = DayLogActions(
         logExercise: { _, _, _, _ in }, logGroup: { _, _, _ in },
-        deleteExerciseLog: { _, _, _ in }, unmarkGroup: { _, _ in })
+        deleteExerciseLog: { _, _, _ in }, unmarkGroup: { _, _ in },
+        editExercise: { _, _, _, _, _ in })
 }
 
 struct DayLogView: View {
@@ -109,7 +112,8 @@ struct DayLogView: View {
             .sheet(item: $logging) { target in
                 switch target {
                 case .exercise(let ex, let group):
-                    SessionLogView(target: SessionLogTarget(exercise: ex, date: date)) { input in
+                    SessionLogView(target: SessionLogTarget(exercise: ex, date: date), editable: ex,
+                                   onEdit: { name, metric, icon in actions.editExercise(ex, name, metric, icon, group) }) { input in
                         actions.logExercise(ex, input, group, date)
                     }
                 case .group(let group):

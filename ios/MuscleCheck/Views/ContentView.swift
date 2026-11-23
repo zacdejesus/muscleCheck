@@ -208,7 +208,10 @@ struct ContentView: View {
               logExercise: { ex, input, group, day in viewModel.logExercise(ex, input, in: group, on: day) },
               logGroup: { group, input, day in viewModel.logGroup(group, input, on: day) },
               deleteExerciseLog: { ex, group, day in viewModel.deleteExerciseLog(ex, in: group, on: day) },
-              unmarkGroup: { group, day in viewModel.unmarkGroup(group, on: day) }
+              unmarkGroup: { group, day in viewModel.unmarkGroup(group, on: day) },
+              editExercise: { ex, name, metric, icon, group in
+                viewModel.updateExercise(ex, name: name, metric: metric, icon: icon, in: group)
+              }
             ))
           }
           .foregroundColor(Color.brand)
