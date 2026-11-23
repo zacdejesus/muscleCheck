@@ -25,6 +25,18 @@ struct MuscleEntryExerciseTests {
     }
 
     @Test
+    func renameExerciseTrimsAndIgnoresBlankNames() {
+        let group = MuscleEntry(name: "Piernas", category: "gym")
+        let ex = group.addExercise(name: "Peso muerto", metric: .strength, icon: "x")
+
+        group.renameExercise(id: ex.id, to: "  Sentadilla  ")
+        #expect(group.exercises.first?.name == "Sentadilla")
+
+        group.renameExercise(id: ex.id, to: "   ")
+        #expect(group.exercises.first?.name == "Sentadilla")
+    }
+
+    @Test
     func loggingAnExerciseMarksTheGroupTrained() {
         let group = MuscleEntry(name: "Piernas", category: "gym")
         let ex = group.addExercise(name: "Peso muerto", metric: .strength, icon: "x")
@@ -52,7 +64,7 @@ struct MuscleEntryExerciseTests {
     }
 
     @Test
-    func summaryCountsExercisesAndShowsMostRecent() {
+    func summaryShowsMostRecentExercise() {
         let group = MuscleEntry(name: "Piernas", category: "gym")
         let cal = Date.appCalendar
         let deadlift = group.addExercise(name: "Peso muerto", metric: .strength, icon: "x")
@@ -64,9 +76,25 @@ struct MuscleEntryExerciseTests {
         group.logExercise(id: hip.id, input: SessionInput(weightKg: 80))
 
         let summary = group.exercisesSummary ?? ""
-        #expect(summary.contains("2"))            // count
         #expect(summary.contains("Hip thrust"))   // most recently logged
         #expect(summary.contains("80"))
+    }
+
+    @Test
+    func overdueAfterMoreThanAWeekWithoutSessions() {
+        let group = MuscleEntry(name: "Piernas", category: "gym")
+        let cal = Date.appCalendar
+        let now = Date()
+        #expect(group.daysSinceLastSession(now: now) == nil)
+        #expect(!group.isOverdue(now: now))
+
+        group.addSession(cal.date(byAdding: .day, value: -7, to: now)!)
+        #expect(group.daysSinceLastSession(now: now) == 7)
+        #expect(!group.isOverdue(now: now))
+
+        let later = cal.date(byAdding: .day, value: 2, to: now)!
+        #expect(group.daysSinceLastSession(now: later) == 9)
+        #expect(group.isOverdue(now: later))
     }
 
     @Test

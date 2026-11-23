@@ -9,7 +9,7 @@
 
 import TipKit
 
-/// Anchored to the check circle of the first row right after onboarding: the one
+/// Anchored to the name of the first row right after onboarding: the one
 /// interaction the whole app is built around. Invalidated on the first toggle.
 struct CheckActivityTip: Tip {
     var title: Text { Text("tip_check_title") }
@@ -18,8 +18,8 @@ struct CheckActivityTip: Tip {
 }
 
 /// Taught only after the user checks a gym activity for the first time — that's when
-/// "you can also log the weight" becomes relevant. Anchored to the row body, whose
-/// tap opens the session log.
+/// "you can also log the weight" becomes relevant. Anchored to the row's trailing zone,
+/// whose tap unfolds the group's exercises.
 struct LogWeightTip: Tip {
     static let didCheckGymActivity = Tips.Event(id: "didCheckGymActivity")
 

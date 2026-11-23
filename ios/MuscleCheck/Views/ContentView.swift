@@ -34,6 +34,8 @@ struct ContentView: View {
   @State private var workoutToLog: IdentifiableWorkout?
   @State private var showingRoutineScan = false
   @State private var windowSize: CGSize = .zero
+  /// Groups currently unfolded into their exercises. View state only, never persisted.
+  @State private var expandedEntries: Set<PersistentIdentifier> = []
 
   @Query private var entries: [MuscleEntry]
   @Query private var customCategories: [CustomCategory]
@@ -44,24 +46,37 @@ struct ContentView: View {
     ContentViewModel.group(entries)
   }
 
-  /// AI actions this device can run, in display order — the ONLY input to the bottom
-  /// bar's layout, so both / one / none are the same code path.
-  private var homeAIActions: [HomeAIAction] {
-    var actions: [HomeAIAction] = []
-    if coach.isAppleIntelligenceAvailable() { actions.append(.suggestDay) }
-    if RoutineScanSupport.availability != .unavailable { actions.append(.scanRoutine) }
-    return actions
+  /// The suggested day is offered as a banner above the list, where this device can run it.
+  private var showsSuggestion: Bool {
+    coach.isAppleIntelligenceAvailable() && !entries.isEmpty
   }
 
-  private func perform(_ action: HomeAIAction) {
-    switch action {
-    case .suggestDay:
-      showingRoutineModal = true
-      if coach.routineSuggestion == nil {
-        Task { await coach.generateRoutine(from: entries) }
+  private var showsScan: Bool {
+    RoutineScanSupport.availability != .unavailable
+  }
+
+  private func openSuggestion() {
+    showingRoutineModal = true
+    if coach.routineSuggestion == nil {
+      Task { await coach.generateRoutine(from: entries) }
+    }
+  }
+
+  /// Crossing a group off also unfolds it when it has exercises: the last weights show up
+  /// right when they are needed, without adding a step to the check itself.
+  private func toggleCheck(_ entry: MuscleEntry) {
+    let wasChecked = entry.isChecked
+    viewModel.toggleActivity(for: entry)
+    if !wasChecked && !entry.exercises.isEmpty {
+      withAnimation { _ = expandedEntries.insert(entry.persistentModelID) }
+    }
+  }
+
+  private func toggleExpanded(_ entry: MuscleEntry) {
+    withAnimation {
+      if expandedEntries.remove(entry.persistentModelID) == nil {
+        expandedEntries.insert(entry.persistentModelID)
       }
-    case .scanRoutine:
-      showingRoutineScan = true
     }
   }
 
@@ -121,8 +136,12 @@ struct ContentView: View {
         // A flexible Spacer() collapsed to 0 when the list filled the screen (card
         // stuck to the table) and ballooned when the list was short — inconsistent.
         // A constant padding keeps the same separation in every configuration.
-        StreakCardView(viewModel: streakViewModel)
-          .padding(.bottom, 16)
+        StreakCardView(
+          viewModel: streakViewModel,
+          weekDone: entries.filter(\.isChecked).count,
+          weekTotal: entries.count
+        )
+        .padding(.bottom, 16)
         if !healthKitManager.unloggedWorkouts.isEmpty && storeManager.isPro {
           HealthKitSuggestionsView(healthKitManager: healthKitManager) { workout in
             selectWorkoutToLog(workout)
@@ -135,6 +154,10 @@ struct ContentView: View {
         TipView(WeeklyResetTip())
           .padding(.horizontal)
 
+        if showsSuggestion {
+          todaySuggestionBanner
+        }
+
         List {
           if entries.isEmpty {
             EmptyStateView {
@@ -144,22 +167,12 @@ struct ContentView: View {
           } else if groups.count == 1 {
             // Single category — no section headers for clean look
             let group = groups[0]
-            ForEach(group.entries) { entry in
-              entryRow(entry)
-            }
-            .onDelete { offsets in
-              viewModel.deleteEntries(from: group.entries, at: offsets)
-            }
+            groupRows(group.entries)
           } else {
             // Multiple categories — show section headers
             ForEach(groups, id: \.category) { group in
               Section {
-                ForEach(group.entries) { entry in
-                  entryRow(entry)
-                }
-                .onDelete { offsets in
-                  viewModel.deleteEntries(from: group.entries, at: offsets)
-                }
+                groupRows(group.entries)
               } header: {
                 categoryHeader(group.category)
               }
@@ -172,11 +185,11 @@ struct ContentView: View {
         // still bounce once the content overflows — so we reach the backing UIScrollView
         // and set bounces = false. Scoped to this list via a background probe.
         .background(NoScrollBounce())
-        // Bottom actions: AI actions side by side, "Agregar ejercicio" full width below.
+        // Bottom actions: "Scan routine" on the left, "Add" on the right.
         // Transparent Liquid Glass bar on iOS 26+ (the list scrolls under it).
         .homeActionBar(
-          aiActions: homeAIActions,
-          onAIAction: perform,
+          showsScan: showsScan,
+          onScan: { showingRoutineScan = true },
           onAdd: {
             viewModel.trackAddStarted(from: .fab)
             showingAddSheet = true
@@ -313,26 +326,83 @@ struct ContentView: View {
     }
   }
 
-  /// Shared row construction for both list layouts. The tip flags mark exactly one
-  /// row app-wide as the anchor for each onboarding tip.
-  private func entryRow(_ entry: MuscleEntry) -> some View {
-    MuscleEntryRowView(
-      entry: entry,
-      showsCheckTip: entry.persistentModelID == checkTipEntryID,
-      showsWeightTip: entry.persistentModelID == weightTipEntryID,
-      onTap: { _ in viewModel.toggleActivity(for: entry) },
-      onLogExercise: { group, ex, input in viewModel.logExercise(ex, input, in: group) },
-      onAddExercise: { group, name, metric, icon in viewModel.addExercise(name: name, metric: metric, icon: icon, to: group) },
-      onDeleteExercise: { group, ex in viewModel.deleteExercise(ex, from: group) }
-    )
+  /// Rows for both list layouts: each group, followed by its exercises while unfolded.
+  /// Deleting is a swipe action per row rather than `.onDelete` on the `ForEach`, because a
+  /// group now spans a variable number of rows and offsets would no longer map to entries.
+  private func groupRows(_ groupEntries: [MuscleEntry]) -> some View {
+    ForEach(groupEntries) { entry in
+      let isExpanded = expandedEntries.contains(entry.persistentModelID)
+      MuscleEntryRowView(
+        entry: entry,
+        isExpanded: isExpanded,
+        showsCheckTip: entry.persistentModelID == checkTipEntryID,
+        showsWeightTip: entry.persistentModelID == weightTipEntryID,
+        onTap: toggleCheck,
+        onToggleExpanded: toggleExpanded
+      )
+      .swipeActions(edge: .trailing) {
+        Button(role: .destructive) {
+          expandedEntries.remove(entry.persistentModelID)
+          viewModel.deleteEntries(from: [entry], at: IndexSet(integer: 0))
+        } label: {
+          Label("Delete", systemImage: "trash")
+        }
+      }
+      if isExpanded {
+        GroupExerciseRows(
+          entry: entry,
+          onLog: { ex, input in viewModel.logExercise(ex, input, in: entry) },
+          onAddExercise: { name, metric, icon, initial in
+            viewModel.addExercise(name: name, metric: metric, icon: icon, initial: initial, to: entry)
+          },
+          onRenameExercise: { ex, name in viewModel.renameExercise(ex, to: name, in: entry) },
+          onDeleteExercise: { ex in viewModel.deleteExercise(ex, from: entry) }
+        )
+      }
+    }
   }
 
-  /// First visible row — anchor for the "tap the circle when you train" tip.
+  /// "Up today · Legs + Abs": the coach's day, stated instead of asked for. Shows today's
+  /// cached pair when there is one; otherwise it invites to generate it.
+  private var todaySuggestionBanner: some View {
+    Button(action: openSuggestion) {
+      HStack(spacing: 6) {
+        Image(systemName: "sparkles")
+          .foregroundStyle(Color.brand)
+        Text("today_suggestion_title")
+          .fontWeight(.semibold)
+          .foregroundStyle(Color.brand)
+        if let groups = coach.routineSuggestion?.blocks.map(\.groupName), !groups.isEmpty {
+          Text("· " + groups.joined(separator: " + "))
+            .foregroundStyle(Color.textPrimary)
+            .lineLimit(1)
+        } else {
+          Text("today_suggestion_cta")
+            .foregroundStyle(Color.textSecondary)
+            .lineLimit(1)
+        }
+        Spacer(minLength: 8)
+        Image(systemName: "chevron.right")
+          .font(.appCaption.weight(.semibold))
+          .foregroundStyle(.tertiary)
+      }
+      .font(.appSubheadline)
+      .padding(.vertical, 12)
+      .padding(.horizontal, 16)
+      .background(Color.surfaceElevated, in: RoundedRectangle(cornerRadius: 12))
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .padding(.horizontal)
+    .accessibilityIdentifier("home.suggestDay")
+  }
+
+  /// First visible row — anchor for the "tap the name to cross it off" tip.
   private var checkTipEntryID: PersistentIdentifier? {
     groups.first?.entries.first?.persistentModelID
   }
 
-  /// First strength-metric row — anchor for the "tap the name to log weight" tip.
+  /// First strength-metric row — anchor for the "tap the arrow to log weight" tip.
   private var weightTipEntryID: PersistentIdentifier? {
     groups
       .compactMap { $0.entries.first { $0.metric == .strength } }
