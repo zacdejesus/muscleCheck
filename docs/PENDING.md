@@ -104,7 +104,7 @@ Pending:
 
 Designed 2026-11-23. Order = build order.
 
-- [ ] **Weight with decimals.** Up to one decimal (22.5 kg), comma or point. Display shows the
+- [x] **Weight with decimals.** Up to one decimal (22.5 kg), comma or point. Display shows the
       decimal only when there is one ("40 kg", "22.5 kg"). Stored in kg; lbs rounded only on
       display. Applies to the session log and the add-exercise value.
 - [ ] **Progress in the session log.** Below sets/reps: a small Swift Charts line of the

@@ -182,11 +182,12 @@ struct MuscleEntryTests {
     }
 
     @MainActor @Test
-    func testFormattedLastWeightDropsTrailingZeros() {
+    func testFormattedLastWeightKeepsHalfKilos() {
         UserDefaultsManager.shared.weightUnit = .kg
         let entry = MuscleEntry(name: "Pecho")
         entry.addSession(Date(), weight: 80.5)
-        #expect(entry.formattedLastWeight == "80 kg")
+        let sep = Locale.current.decimalSeparator ?? "."
+        #expect(entry.formattedLastWeight == "80\(sep)5 kg")
     }
 
     // MARK: - setTodaySession (weight + sets + reps)

@@ -153,7 +153,7 @@ struct AddExerciseToGroupView: View {
                 Section {
                     HStack {
                         TextField(valueLabel, text: $value)
-                            .keyboardType(metric == .distanceDuration ? .decimalPad : .numberPad)
+                            .keyboardType(metric == .duration ? .numberPad : .decimalPad)
                             .accessibilityIdentifier("group.exerciseValue")
                         Text(valueSuffix)
                             .foregroundStyle(.secondary)
@@ -208,7 +208,7 @@ struct AddExerciseToGroupView: View {
     private var initialInput: SessionInput? {
         guard let parsed = Double(value.replacingOccurrences(of: ",", with: ".")), parsed > 0 else { return nil }
         switch metric {
-        case .none, .strength: return SessionInput(weightKg: unit.toKg(parsed.rounded()))
+        case .none, .strength: return WeightUnit.parse(value).map { SessionInput(weightKg: unit.toKg($0)) }
         case .duration: return SessionInput(durationSeconds: Int(parsed) * 60)
         case .distanceDuration: return SessionInput(distanceMeters: parsed * 1000)
         }

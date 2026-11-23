@@ -54,9 +54,9 @@ struct SessionLogView: View {
     /// User-preferred unit, read once. Weights are always stored in kg; we convert at the edges.
     private let unit: WeightUnit = UserDefaultsManager.shared.weightUnit
 
-    /// Parsed weight in the display unit (e.g. lbs if unit == .lbs).
+    /// Parsed weight in the display unit (e.g. lbs if unit == .lbs), one decimal at most.
     private var parsedWeight: Double? {
-        Double(weight.replacingOccurrences(of: ",", with: "."))
+        WeightUnit.parse(weight)
     }
 
     private var parsedMinutes: Int? {
@@ -92,7 +92,7 @@ struct SessionLogView: View {
                 VStack(spacing: 6) {
                     switch target.metric {
                     case .none, .strength:
-                        heroField("0", text: $weight, keyboard: .numberPad,
+                        heroField("0", text: $weight, keyboard: .decimalPad,
                                   suffix: unit.displayLabel, id: "session.weight",
                                   labelKey: "session_field_weight")
                     case .duration:
@@ -173,7 +173,7 @@ struct SessionLogView: View {
         switch target.metric {
         case .none, .strength:
             return SessionInput(
-                weightKg: parsedWeight.map { unit.toKg($0.rounded()) },
+                weightKg: parsedWeight.map(unit.toKg),
                 sets: sets == 0 ? nil : sets,
                 reps: reps == 0 ? nil : reps
             )
@@ -193,7 +193,7 @@ struct SessionLogView: View {
         switch target.metric {
         case .none, .strength:
             if let lastKg = target.lastWeightKg {
-                weight = String(format: "%.0f", unit.displayValue(fromKg: lastKg))
+                weight = unit.displayNumber(fromKg: lastKg)
             }
             sets = target.lastSets ?? 0
             reps = target.lastReps ?? 0
