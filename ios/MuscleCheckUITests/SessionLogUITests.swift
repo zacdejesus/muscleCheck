@@ -36,22 +36,27 @@ final class SessionLogUITests: XCTestCase {
         XCTAssertTrue(chestRow.waitForExistence(timeout: 15), "Chest gym row not rendered")
         chestRow.tap()
 
-        // 2. Add an exercise to the group.
+        // 2. Add an exercise to the group. Unique name: the store (App Group container)
+        //    survives uninstalling the app, so a fixed name collides across local runs.
+        let exName = "Bench\(Int(Date().timeIntervalSince1970) % 100000)"
         XCTAssertTrue(app.buttons["group.addExercise"].waitForExistence(timeout: 5),
                       "Group did not unfold on tapping its trailing zone")
         app.buttons["group.addExercise"].tap()
         let name = app.textFields["group.exerciseName"]
         XCTAssertTrue(name.waitForExistence(timeout: 5), "Exercise name field missing")
-        name.tap(); name.typeText("Bench")
+        name.tap(); name.typeText(exName)
         app.buttons["group.exerciseConfirm"].tap()
 
         // 3. Open the exercise editor: weight field + sets/reps steppers, no auto-focus.
-        //    Target the row by a11y id — after saving it merges "Bench 80 kg", so a
+        //    Target the row by a11y id — after saving it merges "<name> 80 kg", so a
         //    staticText match would be ambiguous on the reopen.
-        let benchRow = app.buttons["group.exercise.Bench"]
+        let benchRow = app.buttons["group.exercise.\(exName)"]
         XCTAssertTrue(benchRow.waitForExistence(timeout: 5), "Exercise row not created")
+        // Creating closes the inline row and its keyboard; a tap during that animation is
+        // swallowed by the dismissal.
+        _ = app.keyboards.firstMatch.waitForNonExistence(timeout: 3)
         benchRow.tap()
-        XCTAssertTrue(app.navigationBars["Bench"].waitForExistence(timeout: 5),
+        XCTAssertTrue(app.navigationBars[exName].waitForExistence(timeout: 5),
                       "Exercise editor did not open")
         let weight = app.textFields["session.weight"]
         XCTAssertTrue(weight.waitForExistence(timeout: 5))
@@ -82,7 +87,7 @@ final class SessionLogUITests: XCTestCase {
 
         // 6. Reopen the exercise and confirm the three values persisted (prefill).
         benchRow.tap()
-        XCTAssertTrue(app.navigationBars["Bench"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars[exName].waitForExistence(timeout: 5))
         XCTAssertEqual(app.textFields["session.weight"].value as? String, "80")
         XCTAssertEqual(app.staticTexts["session.sets.value"].label, setsValue)
         XCTAssertEqual(app.staticTexts["session.reps.value"].label, repsValue)

@@ -9,32 +9,70 @@
 //
 
 import SwiftUI
+import Charts
 
-/// What SessionLogView edits — decoupled from MuscleEntry so it can drive an
-/// exercise (Fase 2) or, if ever needed, a group. Prefill values are pre-resolved
-/// by the caller (for distanceDuration, distance + duration come from the SAME
-/// session — see `Exercise`/`MuscleEntry.lastDistanceDurationSession`).
+/// What SessionLogView edits — decoupled from MuscleEntry so it can drive an exercise or a
+/// group, on today or on a past day (History). Everything is resolved up front from the
+/// sessions, so the view only formats.
 struct SessionLogTarget {
+    /// One point of the progress chart: the session's main value in canonical units
+    /// (kg, minutes or km).
+    struct ProgressPoint: Identifiable {
+        let date: Date
+        let value: Double
+        var id: Date { date }
+    }
+
     let title: String
     let metric: MetricType
-    let lastWeightKg: Double?
-    let lastSets: Int?
-    let lastReps: Int?
-    let lastDurationSeconds: Int?
-    let lastDistanceMeters: Double?
+    /// The day being logged: today, unless opened from History.
+    let date: Date
+    /// What the form opens with: that day's session if there is one, else the latest before it.
+    let prefill: WorkoutSession?
     let lastTrained: Date?
+    /// Latest session before `date` with a value, for the "Last time" line.
+    let previous: WorkoutSession?
+    /// Main value of the last sessions up to `date`, oldest first.
+    let progress: [ProgressPoint]
 
-    /// Build from an exercise (the Fase 2 caller).
-    init(exercise ex: Exercise) {
-        title = ex.name
-        metric = ex.metric
-        lastWeightKg = ex.lastWeight
-        lastSets = ex.lastSets
-        lastReps = ex.lastReps
-        let cardio = ex.lastDistanceDurationSession
-        lastDurationSeconds = ex.metric == .distanceDuration ? cardio?.durationSeconds : ex.lastDurationSeconds
-        lastDistanceMeters = cardio?.distanceMeters
-        lastTrained = ex.sessions.map(\.date).max()
+    init(exercise ex: Exercise, date: Date = Date()) {
+        self.init(title: ex.name, metric: ex.metric, sessions: ex.sessions, date: date)
+    }
+
+    init(group: MuscleEntry, date: Date) {
+        self.init(title: group.name, metric: group.metric, sessions: group.sessions, date: date)
+    }
+
+    init(title: String, metric: MetricType, sessions: [WorkoutSession], date: Date, progressLimit: Int = 8) {
+        let cal = Date.appCalendar
+        let dayStart = cal.startOfDay(for: date)
+        let dayEnd = cal.date(byAdding: .day, value: 1, to: dayStart) ?? date
+        let upToDay = sessions.filter { $0.date < dayEnd }.sorted { $0.date < $1.date }
+        let before = upToDay.last { $0.date < dayStart && Self.hasValue($0) }
+
+        self.title = title
+        self.metric = metric
+        self.date = date
+        self.prefill = upToDay.last { cal.isDate($0.date, inSameDayAs: date) } ?? before
+        self.previous = before
+        self.lastTrained = upToDay.last?.date
+        self.progress = upToDay
+            .compactMap { s in Self.mainValue(of: s, metric: metric).map { ProgressPoint(date: s.date, value: $0) } }
+            .suffix(progressLimit)
+    }
+
+    private static func hasValue(_ s: WorkoutSession) -> Bool {
+        s.weight != nil || s.durationSeconds != nil || s.distanceMeters != nil
+    }
+
+    /// kg for strength, minutes for duration, km for distance (a run logged with time only
+    /// has no point: distance and time don't share an axis).
+    static func mainValue(of s: WorkoutSession, metric: MetricType) -> Double? {
+        switch metric {
+        case .none, .strength: s.weight
+        case .duration: s.durationSeconds.map { Double($0) / 60 }
+        case .distanceDuration: s.distanceMeters.map { $0 / 1000 }
+        }
     }
 }
 
@@ -84,6 +122,8 @@ struct SessionLogView: View {
     /// Date of the most recent recorded session, for the "last trained" subtitle.
     private var lastTrained: Date? { target.lastTrained }
 
+    private var isToday: Bool { Date.appCalendar.isDateInToday(target.date) }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 36) {
@@ -105,7 +145,13 @@ struct SessionLogView: View {
                                   labelKey: "session_field_distance")
                     }
 
-                    if let lastTrained {
+                    if !isToday {
+                        // Logging a past day from History: say which day, so it's never
+                        // mistaken for today.
+                        Text(target.date.formatted(.dateTime.weekday(.wide).day().month(.wide)).capitalized)
+                            .font(.appFootnote.weight(.semibold))
+                            .foregroundStyle(Color.brand)
+                    } else if let lastTrained {
                         Text(String(format: NSLocalizedString("session_last_trained", comment: ""),
                                     lastTrained.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))))
                             .font(.appFootnote)
@@ -145,6 +191,8 @@ struct SessionLogView: View {
                         }
                     }
                 }
+
+                progressSection
 
                 Spacer(minLength: 0)
             }
@@ -188,28 +236,84 @@ struct SessionLogView: View {
     }
 
     /// Prefill so the user can consult/edit what they last did. No auto-focus:
-    /// the screen should open as a calm readout, not slam up the keyboard.
+    /// the screen should open as a calm readout, not slam up the keyboard. Every field
+    /// comes from the same session, so values from different days are never mixed.
     private func prefill() {
+        guard let s = target.prefill else { return }
         switch target.metric {
         case .none, .strength:
-            if let lastKg = target.lastWeightKg {
-                weight = unit.displayNumber(fromKg: lastKg)
+            if let kg = s.weight {
+                weight = unit.displayNumber(fromKg: kg)
             }
-            sets = target.lastSets ?? 0
-            reps = target.lastReps ?? 0
+            sets = s.sets ?? 0
+            reps = s.reps ?? 0
         case .duration:
-            if let seconds = target.lastDurationSeconds {
+            if let seconds = s.durationSeconds {
                 minutes = "\(seconds / 60)"
             }
         case .distanceDuration:
-            // Distance + duration are pre-resolved from the same session by the target.
-            if let meters = target.lastDistanceMeters {
+            if let meters = s.distanceMeters {
                 distanceKm = String(format: "%.1f", meters / 1000)
             }
-            if let seconds = target.lastDurationSeconds {
+            if let seconds = s.durationSeconds {
                 minutes = "\(seconds / 60)"
             }
         }
+    }
+
+    // MARK: - Progress
+
+    /// The trend of the last sessions plus "Last time: 40 kg · 3×8". Shown once there are
+    /// two points to draw; the line alone needs at least one previous session.
+    @ViewBuilder
+    private var progressSection: some View {
+        let points = target.progress
+        if points.count >= 2 || lastTimeText != nil {
+            VStack(alignment: .leading, spacing: 8) {
+                if points.count >= 2 {
+                    Text("session_progress")
+                        .font(.appSubheadline)
+                        .foregroundStyle(.secondary)
+                    Chart(points) { p in
+                        LineMark(x: .value("date", p.date, unit: .day), y: .value("value", chartValue(p.value)))
+                            .interpolationMethod(.monotone)
+                        PointMark(x: .value("date", p.date, unit: .day), y: .value("value", chartValue(p.value)))
+                    }
+                    .foregroundStyle(Color.brand)
+                    .chartYScale(domain: .automatic(includesZero: false))
+                    .chartXAxis {
+                        AxisMarks(values: .automatic(desiredCount: 3)) { _ in
+                            AxisValueLabel(format: .dateTime.day().month(.abbreviated))
+                        }
+                    }
+                    .frame(height: 110)
+                    .accessibilityIdentifier("session.progressChart")
+                }
+                if let lastTimeText {
+                    Text(String(format: NSLocalizedString("session_last_time", comment: ""), lastTimeText))
+                        .font(.appFootnote)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("session.lastTime")
+                }
+            }
+            .padding(.horizontal, 8)
+        }
+    }
+
+    /// kg are shown in the user's unit; minutes and km as they are.
+    private func chartValue(_ value: Double) -> Double {
+        target.metric == .strength || target.metric == .none ? unit.displayValue(fromKg: value) : value
+    }
+
+    /// "40 kg · 3×8", "45 min", "5.2 km · 32 min" for the previous session.
+    private var lastTimeText: String? {
+        guard let s = target.previous,
+              let label = SessionFormatting.label(metric: target.metric == .none ? .strength : target.metric,
+                                                  weightKg: s.weight, durationSeconds: s.durationSeconds,
+                                                  distanceMeters: s.distanceMeters)
+        else { return nil }
+        if let sets = s.sets, let reps = s.reps { return "\(label) · \(sets)×\(reps)" }
+        return label
     }
 
     // Main value hero — the value IS the display; tap it to type. Not auto-focused.

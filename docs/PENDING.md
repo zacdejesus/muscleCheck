@@ -107,19 +107,23 @@ Designed 2026-11-23. Order = build order.
 - [x] **Weight with decimals.** Up to one decimal (22.5 kg), comma or point. Display shows the
       decimal only when there is one ("40 kg", "22.5 kg"). Stored in kg; lbs rounded only on
       display. Applies to the session log and the add-exercise value.
-- [ ] **Progress in the session log.** Below sets/reps: a small Swift Charts line of the
+- [x] **Progress in the session log.** Below sets/reps: a small Swift Charts line of the
       exercise's last sessions plus "Last time: 40 kg · 3×8". No separate screen for now.
-- [ ] **Inline add exercise (try it).** "Add exercise" turns into an inline row: name + optional
+- [x] **Inline add exercise (try it).** "Add exercise" turns into an inline row: name + optional
       value, Return creates it with the group's metric and icon. No form on the way. Rename
       becomes "Edit" (swipe + long press): name, metric, icon. Keep it only if it feels better
       on the phone than the current sheet.
-- [ ] **Edit past days from History.** The week detail lists every day up to today (empty days
+- [x] **Edit past days from History.** The week detail lists every day up to today (empty days
       as "Rest"). Tapping one opens that day: what was logged, by group, plus "+ Add".
       "+ Add" lists existing groups and their exercises — nothing is created here. Tapping an
       exercise opens the session log for that date; tapping a group without exercises marks it
       trained that day. Logging anything marks the group trained that day. Swipe deletes that
       day's log (not the exercise); deleting the group's last log that day un-marks it. Any
       past day, never the future. Analytics unchanged. Refresh the widget after edits.
+- [ ] **Verify `SessionLogUITests` on a clean simulator.** Updated for the inline add (unique
+      exercise name, waits for the keyboard); local runs failed on data left by earlier runs
+      (the store lives in the App Group container and survives uninstalling the app). CI runs
+      on a fresh simulator. Try the new flows on a real iPhone too.
 
 ## 3 · Code
 

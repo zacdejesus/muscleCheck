@@ -204,7 +204,12 @@ struct ContentView: View {
           // Short label ("Historial"/"History") + smaller font: frees horizontal space so
           // the trailing icons fit before iOS has to collapse any into the overflow.
           NavigationLink("navigation_history_button") {
-            HistoryView(entries: entries)
+            HistoryView(entries: entries, actions: DayLogActions(
+              logExercise: { ex, input, group, day in viewModel.logExercise(ex, input, in: group, on: day) },
+              logGroup: { group, input, day in viewModel.logGroup(group, input, on: day) },
+              deleteExerciseLog: { ex, group, day in viewModel.deleteExerciseLog(ex, in: group, on: day) },
+              unmarkGroup: { group, day in viewModel.unmarkGroup(group, on: day) }
+            ))
           }
           .foregroundColor(Color.brand)
           .font(.appSubheadline)
@@ -355,7 +360,9 @@ struct ContentView: View {
           onAddExercise: { name, metric, icon, initial in
             viewModel.addExercise(name: name, metric: metric, icon: icon, initial: initial, to: entry)
           },
-          onRenameExercise: { ex, name in viewModel.renameExercise(ex, to: name, in: entry) },
+          onEditExercise: { ex, name, metric, icon in
+            viewModel.updateExercise(ex, name: name, metric: metric, icon: icon, in: entry)
+          },
           onDeleteExercise: { ex in viewModel.deleteExercise(ex, from: entry) }
         )
       }

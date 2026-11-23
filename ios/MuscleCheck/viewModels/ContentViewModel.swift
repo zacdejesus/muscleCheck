@@ -195,9 +195,10 @@ final class ContentViewModel: ObservableObject {
 
   /// Logs today's values for one exercise inside a group. `MuscleEntry.logExercise`
   /// also marks the group trained today, so the check/streak/stats keep working.
-  func logExercise(_ exercise: Exercise, _ input: SessionInput, in group: MuscleEntry) {
-    let wasTrained = group.isTrained(inWeekOf: Date())
-    group.logExercise(id: exercise.id, input: input)
+  func logExercise(_ exercise: Exercise, _ input: SessionInput, in group: MuscleEntry, on day: Date = Date()) {
+    let date = Self.logDate(for: day)
+    let wasTrained = group.isTrained(inWeekOf: date)
+    group.logExercise(id: exercise.id, input: input, date: date)
     persist("Failed to log exercise")
     if !wasTrained { didRegisterTraining(group, source: .app) }
   }
@@ -213,9 +214,38 @@ final class ContentViewModel: ObservableObject {
     }
   }
 
-  func renameExercise(_ exercise: Exercise, to name: String, in group: MuscleEntry) {
-    group.renameExercise(id: exercise.id, to: name)
-    persist("Failed to rename exercise")
+  func updateExercise(_ exercise: Exercise, name: String, metric: MetricType, icon: String, in group: MuscleEntry) {
+    group.updateExercise(id: exercise.id, name: name, metric: metric, icon: icon)
+    persist("Failed to update exercise")
+  }
+
+  // MARK: - History edits (any past day)
+
+  /// Marks a group without exercises trained on `day`, or logs its value when its metric has one.
+  func logGroup(_ group: MuscleEntry, _ input: SessionInput?, on day: Date) {
+    let date = Self.logDate(for: day)
+    let wasTrained = group.isTrained(inWeekOf: date)
+    if let input { group.setSession(on: date, input: input) } else { group.markTrained(on: date) }
+    persist("Failed to log group")
+    if !wasTrained { didRegisterTraining(group, source: .app) }
+  }
+
+  func deleteExerciseLog(_ exercise: Exercise, in group: MuscleEntry, on day: Date) {
+    group.deleteExerciseLog(id: exercise.id, on: day)
+    persist("Failed to delete exercise log")
+  }
+
+  func unmarkGroup(_ group: MuscleEntry, on day: Date) {
+    group.unmarkTrained(on: day)
+    persist("Failed to unmark group")
+  }
+
+  /// Today keeps the current time; a past day is stored at noon, so no time zone shift
+  /// can move it onto the next or previous day.
+  nonisolated static func logDate(for day: Date, now: Date = Date()) -> Date {
+    let cal = Date.appCalendar
+    if cal.isDate(day, inSameDayAs: now) { return now }
+    return cal.date(bySettingHour: 12, minute: 0, second: 0, of: day) ?? day
   }
 
   func deleteExercise(_ exercise: Exercise, from group: MuscleEntry) {

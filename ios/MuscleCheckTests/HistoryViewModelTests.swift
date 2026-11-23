@@ -112,8 +112,10 @@ struct HistoryViewModelTests {
         let entry = makeEntry(name: "Pecho", dates: [date(2026, 6, 8)])
         let vm = HistoryViewModel(entries: [entry])
         vm.select(date(2026, 6, 10)) // same week as June 8
-        #expect(vm.weekBreakdown.count == 1)
+        // A past week lists all 7 days (empty ones too, so they can be filled in).
+        #expect(vm.weekBreakdown.count == 7)
         #expect(vm.weekBreakdown.first?.activities.first?.entry.name == "Pecho")
+        #expect(vm.weekBreakdown.dropFirst().allSatisfy { $0.activities.isEmpty })
     }
 
     @Test
