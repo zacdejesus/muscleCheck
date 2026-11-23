@@ -403,7 +403,11 @@ private struct CreateEntryFormView: View {
     @State private var metric: MetricType
     @State private var icon: String
     @State private var errorMessage: String?
+    /// Exercises typed in the form, created inside the group on save.
+    @State private var exerciseNames: [String] = []
+    @State private var newExercise = ""
     @FocusState private var nameFocused: Bool
+    @FocusState private var exerciseFocused: Bool
 
     init(categoryID: String, isGym: Bool, defaultMetric: MetricType, defaultIcon: String, onAdded: @escaping (MuscleEntry) -> Void = { _ in }) {
         self.categoryID = categoryID
@@ -433,6 +437,33 @@ private struct CreateEntryFormView: View {
                 .accessibilityIdentifier("add.metricPicker")
             }
 
+            // Exercises right away, so a new group doesn't need a second trip through
+            // the home to fill it. Check-only activities have nothing to log per exercise.
+            if metric != .none {
+                Section {
+                    ForEach(exerciseNames, id: \.self) { exercise in
+                        Text(exercise)
+                    }
+                    .onDelete { exerciseNames.remove(atOffsets: $0) }
+                    HStack {
+                        Image(systemName: "plus")
+                            .foregroundStyle(Color.brand)
+                        TextField("group_add_exercise", text: $newExercise)
+                            .focused($exerciseFocused)
+                            .submitLabel(.next)
+                            .onSubmit {
+                                appendExercise()
+                                exerciseFocused = true
+                            }
+                            .accessibilityIdentifier("add.exerciseField")
+                    }
+                } header: {
+                    Text("add_exercises_section")
+                } footer: {
+                    Text("add_exercises_footer")
+                }
+            }
+
             Section("select_icon") {
                 IconGridPicker(selectedIcon: $icon)
             }
@@ -458,7 +489,18 @@ private struct CreateEntryFormView: View {
         .tint(Color.brand)
     }
 
+    /// Adds the typed exercise to the list; duplicates (ignoring case and accents) are skipped.
+    private func appendExercise() {
+        let trimmed = newExercise.trimmingCharacters(in: .whitespacesAndNewlines)
+        newExercise = ""
+        guard !trimmed.isEmpty, !exerciseNames.contains(where: {
+            $0.compare(trimmed, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+        }) else { return }
+        exerciseNames.append(trimmed)
+    }
+
     private func save() {
+        appendExercise()    // a name typed without Return still counts
         do {
             let entry = try MuscleEntryManager(context: context).addEntry(
                 name: name,
@@ -466,6 +508,12 @@ private struct CreateEntryFormView: View {
                 icon: icon,
                 metric: metric == defaultMetric ? nil : metric
             )
+            if metric != .none, !exerciseNames.isEmpty {
+                for exercise in exerciseNames {
+                    entry.addExercise(name: exercise, metric: metric, icon: icon)
+                }
+                try context.save()
+            }
             onAdded(entry)
             dismiss()
         } catch {

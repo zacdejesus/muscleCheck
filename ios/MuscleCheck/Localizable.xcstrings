@@ -256,6 +256,62 @@
       },
       "extractionState" : "stale"
     },
+    "add_exercises_footer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type one and press Return to add the next. You can log their weight later."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe uno y pulsa Intro para agregar el siguiente. El peso lo registras después."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tapez-en un et appuyez sur Retour pour ajouter le suivant. Le poids se note plus tard."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrivine uno e premi Invio per aggiungere il successivo. Il peso lo registri dopo."
+          }
+        }
+      }
+    },
+    "add_exercises_section" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exercises (optional)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ejercicios (opcional)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exercices (facultatif)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esercizi (facoltativi)"
+          }
+        }
+      }
+    },
     "add_group" : {
       "extractionState" : "manual",
       "localizations" : {
