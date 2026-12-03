@@ -357,7 +357,7 @@
 				CB6772D22DF48CDA00A683BC /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 				19C99F7F2F942D22007BD023 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */,
 				1954C6203028C405003F67DA /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */,
-				A55A10012F0B000000000001 /* XCLocalSwiftPackageReference "../../Assay" */,
+				A55A10012F0B000000000001 /* XCRemoteSwiftPackageReference "Assay" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = CBE9125B2DD93DE0001F511B /* Products */;
@@ -909,14 +909,15 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCLocalSwiftPackageReference section */
-		A55A10012F0B000000000001 /* XCLocalSwiftPackageReference "../../Assay" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../../Assay;
-		};
-/* End XCLocalSwiftPackageReference section */
-
 /* Begin XCRemoteSwiftPackageReference section */
+		A55A10012F0B000000000001 /* XCRemoteSwiftPackageReference "Assay" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/zacdejesus/Assay.git";
+			requirement = {
+				kind = revision;
+				revision = 9237fb9ca37eef2d77662367363d403a5dc8a9a3;
+			};
+		};
 		1954C6203028C405003F67DA /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/pointfreeco/swift-snapshot-testing";
@@ -956,6 +957,7 @@
 		};
 		A55A10022F0B000000000002 /* Assay */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = A55A10012F0B000000000001 /* XCRemoteSwiftPackageReference "Assay" */;
 			productName = Assay;
 		};
 		CB6772D52DF48CDA00A683BC /* FirebaseAnalyticsCore */ = {
