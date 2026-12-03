@@ -50,8 +50,13 @@ jobs:
       - name: Pick a simulator
         id: sim
         run: |
+          # Newest iOS runtime first: the test target needs iOS 27 (Assay's minimum).
           udid=$(xcrun simctl list devices available -j \
-            | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+            | jq -r '[.devices | to_entries[]
+                | select(.key | test("SimRuntime\\.iOS-"))
+                | {v: (.key | capture("iOS-(?<v>[0-9-]+)").v | split("-") | map(tonumber)), d: .value[]}
+                | select(.d.name | startswith("iPhone"))]
+                | sort_by(.v) | last | .d.udid')
           if [ -z "$udid" ] || [ "$udid" = "null" ]; then
             echo "::error::No iPhone simulator available on this runner"
             xcrun simctl list devices available
