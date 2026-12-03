@@ -51,10 +51,11 @@ jobs:
         id: sim
         run: |
           # Newest iOS runtime first: the test target needs iOS 27 (Assay's minimum).
+          # Plain runtimes only: device-specific ones (iOS-27-2-iPhone19-4) can't launch the app.
           udid=$(xcrun simctl list devices available -j \
             | jq -r '[.devices | to_entries[]
-                | select(.key | test("SimRuntime\\.iOS-"))
-                | {v: (.key | capture("iOS-(?<v>.*)").v | [scan("[0-9]+") | tonumber]), d: .value[]}
+                | select(.key | test("SimRuntime\\.iOS-[0-9]+(-[0-9]+)*$"))
+                | {v: (.key | capture("iOS-(?<v>.*)").v | split("-") | map(tonumber)), d: .value[]}
                 | select(.d.name | startswith("iPhone"))]
                 | sort_by(.v) | last | .d.udid')
           if [ -z "$udid" ] || [ "$udid" = "null" ]; then
