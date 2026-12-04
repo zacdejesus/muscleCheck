@@ -914,8 +914,8 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/zacdejesus/Assay.git";
 			requirement = {
-				kind = revision;
-				revision = 9237fb9ca37eef2d77662367363d403a5dc8a9a3;
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.3.0;
 			};
 		};
 		1954C6203028C405003F67DA /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */ = {
