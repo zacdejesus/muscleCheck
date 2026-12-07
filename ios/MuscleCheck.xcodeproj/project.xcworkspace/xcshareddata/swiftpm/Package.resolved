@@ -1,5 +1,5 @@
 {
-  "originHash" : "9a30658659ab0685f79bf700fc08ae5aa6d6968b44b09dce20a78dbc593863f0",
+  "originHash" : "ccaeaf8d7d51233b70b864f272918307e1c4b2c53dabcd03f9a5ce4126b6bd59",
   "pins" : [
     {
       "identity" : "abseil-cpp-binary",
@@ -17,6 +17,15 @@
       "state" : {
         "revision" : "61b85103a1aeed8218f17c794687781505fbbef5",
         "version" : "11.2.0"
+      }
+    },
+    {
+      "identity" : "assay",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/zacdejesus/Assay.git",
+      "state" : {
+        "revision" : "4738618a3b6745455c9234fb8b16bd3177b3c74a",
+        "version" : "0.3.0"
       }
     },
     {

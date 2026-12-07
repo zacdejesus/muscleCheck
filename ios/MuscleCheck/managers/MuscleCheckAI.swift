@@ -79,11 +79,12 @@ enum RoutineSuggestionError: Error {
 @MainActor
 final class MuscleCheckAI: RoutineSuggesting {
 
-    /// How long Private Cloud Compute gets before the on-device model takes over.
-    /// Through this class PCC answered in 2.1–4.5 s in testing (on Wi-Fi, model and
-    /// session created per request), so this leaves headroom for worse networks.
-    /// Worst case with the fallback is this plus the on-device time (~3 s).
-    static let privateCloudTimeout: Duration = .seconds(6)
+    private let sessions: CoachSessions
+
+    /// - Parameter sessions: injected by tests; defaults to the real models.
+    init(sessions: CoachSessions = .system) {
+        self.sessions = sessions
+    }
 
     private static var generationOptions: GenerationOptions {
         var options = GenerationOptions()
@@ -99,7 +100,7 @@ final class MuscleCheckAI: RoutineSuggesting {
     /// whatever language the app had at launch. Nothing needs the transcript —
     /// rotation and exclusions are resolved in code before each request.
     private func makeOnDeviceSession() -> LanguageModelSession {
-        LanguageModelSession(instructions: LocalizedStrings.coachInstructions)
+        sessions.makeOnDeviceSession(LocalizedStrings.coachInstructions)
     }
 
     /// Suggests one coherent training day (exactly 2 gym muscle groups + example
@@ -134,17 +135,13 @@ final class MuscleCheckAI: RoutineSuggesting {
     /// `CoachFallbackReason` when PCC isn't tried at all.
     @available(iOS 27, *)
     private func suggestOnPrivateCloud(eligible: [MuscleEntry]) async throws -> RoutineSuggestion {
-        // Checked per request: availability and quota change during the day.
-        let model = PrivateCloudComputeLanguageModel()
-        guard model.isAvailable else { throw CoachFallbackReason.unavailable }
-        guard !model.quotaUsage.isLimitReached else { throw CoachFallbackReason.quota }
-
-        // Built here, on the main actor: the request below only captures strings.
+        // Built here, on the main actor: the request below only captures Sendable values.
         let prompt = LocalizedStrings.cloudCoachPrompt(history: CoachHistory.lines(for: eligible))
-        let answer = try await withTimeout(Self.privateCloudTimeout) {
-            let session = LanguageModelSession(
-                model: model, instructions: LocalizedStrings.cloudCoachInstructions
-            )
+        let instructions = LocalizedStrings.cloudCoachInstructions
+        let makeSession = sessions.makeCloudSession
+        let answer = try await withTimeout(sessions.privateCloudTimeout) {
+            // Throws a CoachFallbackReason when PCC isn't available or is over quota.
+            let session = try makeSession(instructions)
             return try await session.respond(
                 to: prompt, generating: CloudWorkoutSuggestion.self, options: Self.generationOptions
             ).content
