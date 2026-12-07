@@ -622,7 +622,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple Intelligence todavía se está preparando en este iPhone. Probá de nuevo en un rato."
+            "value" : "Apple Intelligence todavía se está preparando en este iPhone. Prueba de nuevo en un rato."
           }
         },
         "fr" : {
@@ -1733,7 +1733,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo generar la sugerencia. Probá de nuevo."
+            "value" : "No se pudo generar la sugerencia. Prueba de nuevo."
           }
         },
         "fr" : {
@@ -2139,7 +2139,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Todavía no agregaste ejercicios a %@."
+            "value" : "Todavía no has agregado ejercicios a %@."
           }
         },
         "fr" : {
@@ -2431,7 +2431,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elegí otra semana en el calendario."
+            "value" : "Elige otra semana en el calendario."
           }
         },
         "fr" : {
@@ -4161,7 +4161,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seguí tu progreso con fotos mensuales y un comparador antes/después."
+            "value" : "Sigue tu progreso con fotos mensuales y un comparador antes/después."
           }
         },
         "fr" : {
