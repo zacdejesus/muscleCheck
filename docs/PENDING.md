@@ -1,6 +1,6 @@
 # Pending — where to start
 
-> Snapshot 2026-11-05. 2.3.0 is live on iOS and Android. Priorities and funnel in `docs/roadmap.md`.
+> Snapshot 2026-12-07. 2.3.0 is live on iOS and Android. Priorities and funnel in `docs/roadmap.md`.
 
 ## 🚨 Risks first
 
@@ -61,6 +61,9 @@
 
 ## 3 · Code
 
+- **Assay in the test target** (#58): `MuscleCheckAITests` runs the coach's real prompts,
+  schemas and fallback on `FakeModel`. When the coach's schema changes, update the fixtures
+  in the same PR: CI tests the PR merged into `main`, and #60 broke them silently that way.
 - **Test bug:** `OnboardingUITests` fails on intra-suite order (the `-resetOnboarding` hook
   doesn't restore first-run after an onboarding already completed in the same clone).
 - **Dead code:** `ContentViewModel.saveSession(_:for:)` (iOS) and `HomeViewModel.saveSession` +
