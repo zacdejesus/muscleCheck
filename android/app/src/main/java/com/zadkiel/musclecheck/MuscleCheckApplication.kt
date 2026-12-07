@@ -8,6 +8,7 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.work.Configuration
 import com.zadkiel.musclecheck.analytics.AppOpenClock
 import com.zadkiel.musclecheck.data.prefs.UserPreferencesRepository
+import com.zadkiel.musclecheck.data.pro.ProAccessManager
 import com.zadkiel.musclecheck.notifications.ReminderScheduler
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -24,6 +25,10 @@ class MuscleCheckApplication : Application(), Configuration.Provider {
     @Inject lateinit var prefs: UserPreferencesRepository
     @Inject lateinit var reminderScheduler: ReminderScheduler
     @Inject lateinit var appOpenClock: AppOpenClock
+
+    // Injected at launch so the store is configured and the entitlement known before any
+    // gated screen opens (the iOS StoreManager.configure() call in the App init).
+    @Inject lateinit var proAccess: ProAccessManager
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 

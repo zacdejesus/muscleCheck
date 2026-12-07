@@ -40,6 +40,11 @@ android {
         // `-PanalyticsDebug` also sends them to Firebase, to watch them in DebugView (the
         // twin of the iOS `-analyticsDebug YES` launch argument).
         buildConfigField("boolean", "ANALYTICS_DEBUG", (findProperty("analyticsDebug") != null).toString())
+
+        // RevenueCat's public Android key (goog_…), from gradle.properties. Public by design,
+        // like the iOS appl_ key. Empty: no store (see ProStore).
+        val revenueCatKey = (findProperty("revenueCatAndroidKey") as String?).orEmpty()
+        buildConfigField("String", "REVENUECAT_API_KEY", "\"$revenueCatKey\"")
     }
 
     signingConfigs {
@@ -95,6 +100,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.navigation.compose)
+    implementation(libs.revenuecat.purchases)
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)

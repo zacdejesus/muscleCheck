@@ -8,18 +8,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Local, DataStore-backed entitlement — the port's stand-in until RevenueCat is
- * wired. RevenueCat is blocked on external Play Console setup (paid developer
- * account, Play Billing products, and an Android public API key), so this keeps
- * the gate and paywall fully exercisable in the meantime: [purchase] grants the
- * entitlement locally instead of hitting the store.
- *
- * RevenueCat swap point — replace this class's body with the SDK calls; nothing
- * outside this file changes:
- *   - configure `Purchases` with the Android API key at app start;
- *   - `isPro`   ← `customerInfo.entitlements["pro"]?.isActive == true`;
- *   - `purchase`← `Purchases.sharedInstance.awaitPurchase(pkg.toRevenueCatPackage())`;
- *   - `restore` ← `Purchases.sharedInstance.awaitRestore()`.
+ * Local, DataStore-backed entitlement for debug builds without a RevenueCat key (see
+ * [ProStore]): [purchase] grants Pro locally instead of charging, so the gate and the paywall
+ * can be exercised without Play. Never used in a release build.
  */
 @Singleton
 class LocalProAccessManager @Inject constructor(
