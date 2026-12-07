@@ -10,12 +10,20 @@ import XCTest
 
 final class OnboardingUITests: XCTestCase {
 
+    private var app: XCUIApplication!
+
     override func setUpWithError() throws {
         continueAfterFailure = false
     }
 
+    // Close the app before the next test launches it again. Otherwise launch() kills it
+    // mid-run, and the next test's -resetOnboarding can race its last writes.
+    override func tearDownWithError() throws {
+        app?.terminate()
+    }
+
     private func makeApp() -> XCUIApplication {
-        let app = XCUIApplication()
+        app = XCUIApplication()
         // -resetOnboarding forces the first-run state on an installed build. Tips stay
         // ENABLED here (no -uiTesting): this flow asserts the first tip shows up.
         app.launchArguments += [
@@ -82,9 +90,12 @@ final class OnboardingUITests: XCTestCase {
 
         // Skip completes onboarding and lands on a seeded checklist. (Gym-ONLY seeding
         // is asserted in unit tests — the sim's store may carry entries from other runs.)
+        // Wait for the cover to leave first: when an earlier test already seeded the
+        // store, the "Chest" row exists under the cover before it starts dismissing.
+        XCTAssertTrue(app.buttons["onboarding.skip"].waitForNonExistence(timeout: 10),
+                      "Onboarding still on screen after skip")
         let chestRow = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Chest")).firstMatch
         XCTAssertTrue(chestRow.waitForExistence(timeout: 10), "Checklist not shown after skipping onboarding")
-        XCTAssertFalse(app.buttons["onboarding.skip"].exists, "Onboarding still on screen after skip")
         attachScreenshot(app, name: "05-skip-lands-on-checklist")
     }
 
