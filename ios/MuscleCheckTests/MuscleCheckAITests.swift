@@ -29,12 +29,14 @@ struct MuscleCheckAITests {
          "rationale": "You haven't trained either this week."}
         """
 
+    // Same schema as PCC since #60. `groupsForToday` keeps all three groups here (no day
+    // has two of them), so the indices refer to this suite's `groups`.
     private static let onDeviceAnswer = """
-        {"focus": "Legs and back",
-         "blocks": [
-            {"groupIndex": 2, "exercises": ["Squat", "Lunge", "Leg press"]},
-            {"groupIndex": 1, "exercises": ["Row", "Pull-up", "Lat pulldown"]}
+        {"blocks": [
+            {"groupIndex": 2, "groupName": "Legs", "exercises": ["Squat", "Lunge", "Leg press"]},
+            {"groupIndex": 1, "groupName": "Back", "exercises": ["Row", "Pull-up", "Lat pulldown"]}
          ],
+         "focus": "Legs and back",
          "rationale": "A balanced day."}
         """
 
