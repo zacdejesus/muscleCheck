@@ -77,7 +77,9 @@ struct RoutineSuggestionView: View {
                         .foregroundStyle(.secondary)
                 }
 
-                ForEach(Array(suggestion.blocks.enumerated()), id: \.offset) { _, block in
+                // Keyed by group, not position: a regenerated day must get new views,
+                // not the old ones refilled with different groups.
+                ForEach(suggestion.blocks, id: \.groupName) { block in
                     blockView(block)
                 }
 
@@ -111,8 +113,11 @@ struct RoutineSuggestionView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(block.groupName)
                 .font(.appHeadline)
-                .foregroundColor(Color.brand)
-            ForEach(block.exercises, id: \.self) { exercise in
+                .foregroundStyle(Color.brand)
+                .accessibilityAddTraits(.isHeader)
+            // Keyed by position: the model can repeat an exercise within a block, and
+            // duplicate IDs are undefined behaviour in ForEach.
+            ForEach(Array(block.exercises.enumerated()), id: \.offset) { _, exercise in
                 ExerciseRow(name: exercise, groupIcon: groupIcon(named: block.groupName))
             }
         }
