@@ -25,6 +25,10 @@ class PaywallViewModel @Inject constructor(
     val isLoading: StateFlow<Boolean> =
         proAccess.isLoading.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
+    /** The store's localized prices; a package missing here shows its list price. */
+    val prices: StateFlow<Map<ProPackage, String>> =
+        proAccess.prices.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
     private val _selectedPackage = MutableStateFlow(ProPackage.YEARLY)
     val selectedPackage: StateFlow<ProPackage> = _selectedPackage.asStateFlow()
 

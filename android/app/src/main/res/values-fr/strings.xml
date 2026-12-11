@@ -187,6 +187,9 @@
     <string name="navigate_up">Retour</string>
     <string name="a11y_open_exercises">Voir les exercices</string>
     <string name="pro_coming_soon">Pro arrive bientôt sur Android.</string>
+    <string name="paywall_error_title">Erreur</string>
+    <string name="store_error_no_offerings">Les abonnements ne sont pas disponibles pour le moment.</string>
+    <string name="store_error_no_activity">Impossible d\'ouvrir Google Play. Réessaie.</string>
     <string name="a11y_decrease">Diminuer %1$s</string>
     <string name="a11y_increase">Augmenter %1$s</string>
 </resources>

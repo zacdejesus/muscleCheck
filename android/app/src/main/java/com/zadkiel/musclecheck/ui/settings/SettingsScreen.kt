@@ -101,7 +101,10 @@ class SettingsViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     fun restorePurchases() {
-        viewModelScope.launch { proAccess.restore() }
+        viewModelScope.launch {
+            // A failed restore leaves the entitlement as it was; nothing to show here.
+            runCatching { proAccess.restore() }
+        }
     }
 
     val uiState: StateFlow<SettingsUiState> = combine(

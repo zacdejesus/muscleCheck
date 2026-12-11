@@ -12,11 +12,14 @@ import com.zadkiel.musclecheck.data.local.MuscleDao
 import com.zadkiel.musclecheck.data.local.ProgressPhotoDao
 import com.zadkiel.musclecheck.data.pro.LocalProAccessManager
 import com.zadkiel.musclecheck.data.pro.ProAccessManager
+import com.zadkiel.musclecheck.data.pro.ProStore
+import com.zadkiel.musclecheck.data.pro.RevenueCatProAccessManager
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import javax.inject.Provider
 import javax.inject.Singleton
 
 @Module
@@ -41,10 +44,13 @@ object AppModule {
     @Provides
     fun provideProgressPhotoDao(db: AppDatabase): ProgressPhotoDao = db.progressPhotoDao()
 
-    // Swap LocalProAccessManager for a RevenueCat-backed impl once billing is set up.
+    /** RevenueCat when the build has its key; otherwise the local stub (see [ProStore]). */
     @Provides
     @Singleton
-    fun provideProAccessManager(impl: LocalProAccessManager): ProAccessManager = impl
+    fun provideProAccessManager(
+        revenueCat: Provider<RevenueCatProAccessManager>,
+        local: Provider<LocalProAccessManager>,
+    ): ProAccessManager = if (ProStore.usesRevenueCat) revenueCat.get() else local.get()
 
     /** Release: Firebase. Debug: Logcat only, plus Firebase when built with `-PanalyticsDebug`. */
     @Provides

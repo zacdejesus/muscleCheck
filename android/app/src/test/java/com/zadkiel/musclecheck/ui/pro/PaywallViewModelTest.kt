@@ -8,6 +8,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -29,6 +30,8 @@ class PaywallViewModelTest {
         var lastPurchased: ProPackage? = null
         override val isPro: Flow<Boolean> = proFlag.asStateFlow()
         override val isLoading: Flow<Boolean> = MutableStateFlow(false).asStateFlow()
+        val storePrices = MutableStateFlow<Map<ProPackage, String>>(emptyMap())
+        override val prices: Flow<Map<ProPackage, String>> = storePrices.asStateFlow()
 
         override suspend fun purchase(pkg: ProPackage) {
             failWith?.let { throw ProPurchaseException(it) }
@@ -83,5 +86,21 @@ class PaywallViewModelTest {
         vm.clearError()
 
         assertNull(vm.error.value)
+    }
+
+    @Test
+    fun `prices follow the store, so the paywall shows them once they load`() = runTest(dispatcher) {
+        val fake = FakeProAccessManager()
+        val vm = PaywallViewModel(fake)
+        val collector = backgroundScope.launch { vm.prices.collect {} }
+        advanceUntilIdle()
+        assertEquals(emptyMap<ProPackage, String>(), vm.prices.value)
+
+        fake.storePrices.value = mapOf(ProPackage.YEARLY to "14,99 €")
+        advanceUntilIdle()
+
+        assertEquals("14,99 €", vm.prices.value[ProPackage.YEARLY])
+        assertNull(vm.prices.value[ProPackage.MONTHLY])
+        collector.cancel()
     }
 }

@@ -32,6 +32,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -72,6 +73,19 @@ fun PaywallScreen(
     val isPro by viewModel.isPro.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val selected by viewModel.selectedPackage.collectAsStateWithLifecycle()
+    val prices by viewModel.prices.collectAsStateWithLifecycle()
+    val error by viewModel.error.collectAsStateWithLifecycle()
+
+    error?.let { message ->
+        AlertDialog(
+            onDismissRequest = viewModel::clearError,
+            confirmButton = {
+                TextButton(onClick = viewModel::clearError) { Text(stringResource(android.R.string.ok)) }
+            },
+            title = { Text(stringResource(R.string.paywall_error_title)) },
+            text = { Text(message) },
+        )
+    }
 
     // Close as soon as the entitlement is granted (mirrors iOS dismiss-on-success).
     LaunchedEffect(isPro) {
@@ -127,21 +141,21 @@ fun PaywallScreen(
             ) {
                 PackageOption(
                     title = stringResource(R.string.paywall_yearly),
-                    price = stringResource(R.string.paywall_price_yearly),
+                    price = prices[ProPackage.YEARLY] ?: stringResource(R.string.paywall_price_yearly),
                     badge = stringResource(R.string.paywall_best_value),
                     selected = selected == ProPackage.YEARLY,
                     onClick = { viewModel.select(ProPackage.YEARLY) },
                 )
                 PackageOption(
                     title = stringResource(R.string.paywall_monthly),
-                    price = stringResource(R.string.paywall_price_monthly),
+                    price = prices[ProPackage.MONTHLY] ?: stringResource(R.string.paywall_price_monthly),
                     badge = null,
                     selected = selected == ProPackage.MONTHLY,
                     onClick = { viewModel.select(ProPackage.MONTHLY) },
                 )
                 PackageOption(
                     title = stringResource(R.string.paywall_lifetime),
-                    price = stringResource(R.string.paywall_price_lifetime),
+                    price = prices[ProPackage.LIFETIME] ?: stringResource(R.string.paywall_price_lifetime),
                     badge = stringResource(R.string.paywall_one_time),
                     selected = selected == ProPackage.LIFETIME,
                     onClick = { viewModel.select(ProPackage.LIFETIME) },
