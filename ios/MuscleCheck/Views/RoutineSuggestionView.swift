@@ -15,6 +15,7 @@ struct RoutineSuggestionView: View {
     /// eligible groups, but never owns a second copy of it.
     let entries: [MuscleEntry]
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         NavigationStack {
@@ -26,6 +27,10 @@ struct RoutineSuggestionView: View {
                 } else {
                     loadingState
                 }
+            }
+            // A light tap when a suggestion lands, first one or "Give me another".
+            .sensoryFeedback(.impact(weight: .light), trigger: viewModel.isGeneratingRoutine) { wasGenerating, isGenerating in
+                wasGenerating && !isGenerating && viewModel.routineError == nil
             }
             .navigationTitle("ai_coach_title")
             .navigationBarTitleDisplayMode(.inline)
@@ -81,6 +86,7 @@ struct RoutineSuggestionView: View {
                 // not the old ones refilled with different groups.
                 ForEach(suggestion.blocks, id: \.groupName) { block in
                     blockView(block)
+                        .transition(arrival)
                 }
 
                 // Siri-language mismatch: the on-device model answers in Siri's
@@ -94,6 +100,10 @@ struct RoutineSuggestionView: View {
             }
             .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
+            // Animate only when blocks or rows come and go, not on every streamed token:
+            // text growing inside a row would otherwise wobble.
+            .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.45, bounce: 0.2),
+                       value: layoutKey(suggestion))
         }
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 8) {
@@ -119,12 +129,24 @@ struct RoutineSuggestionView: View {
             // duplicate IDs are undefined behaviour in ForEach.
             ForEach(Array(block.exercises.enumerated()), id: \.offset) { _, exercise in
                 ExerciseRow(name: exercise, groupIcon: groupIcon(named: block.groupName))
+                    .transition(arrival)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
         .background(Color(.secondarySystemBackground))
         .clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+
+    /// How blocks and rows enter and leave: a short rise with a fade, or just the fade
+    /// with Reduce Motion on.
+    private var arrival: AnyTransition {
+        reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 12))
+    }
+
+    /// The shape of the suggestion: which groups, and how many exercises each.
+    private func layoutKey(_ suggestion: RoutineSuggestion) -> [String] {
+        suggestion.blocks.map { "\($0.groupName)#\($0.exercises.count)" }
     }
 
     /// The suggestion only keeps the group's name (it's cached for the day), so the icon is
