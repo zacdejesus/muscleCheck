@@ -42,7 +42,7 @@ final class HistoryViewModel: ObservableObject {
     }
 
     var weekBreakdown: [DayActivities] {
-        MonthCalendarCalculator.weekBreakdown(forWeekContaining: selectedDate, from: entries)
+        MonthCalendarCalculator.weekBreakdown(forWeekContaining: selectedDate, from: entries, through: Date())
     }
 
     /// The single Monday-first week shown when the calendar is collapsed.

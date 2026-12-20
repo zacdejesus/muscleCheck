@@ -7,9 +7,11 @@
 
 import SwiftUI
 
-/// The per-day breakdown of the selected week, shown below the calendar.
+/// The per-day breakdown of the selected week, shown below the calendar. Every day up to
+/// today is listed, empty ones as "Rest"; tapping a day opens it for editing.
 struct WeekDetailSection: View {
     let days: [DayActivities]
+    var onSelectDay: (Date) -> Void = { _ in }
 
     var body: some View {
         if days.isEmpty {
@@ -22,14 +24,30 @@ struct WeekDetailSection: View {
         } else {
             VStack(alignment: .leading, spacing: 18) {
                 ForEach(days) { day in
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(Self.dayLabel(day.date))
-                            .font(.appSubheadline.bold())
-                            .foregroundStyle(Color.brand)
-                        ForEach(day.activities) { activity in
-                            ActivityDetailRow(activity: activity)
+                    Button { onSelectDay(day.date) } label: {
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                Text(Self.dayLabel(day.date))
+                                    .font(.appSubheadline.bold())
+                                    .foregroundStyle(Color.brand)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.appCaption)
+                                    .foregroundStyle(.tertiary)
+                            }
+                            if day.activities.isEmpty {
+                                Text("history_rest")
+                                    .font(.appCaption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            ForEach(day.activities) { activity in
+                                ActivityDetailRow(activity: activity)
+                            }
                         }
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("history.day.\(Self.dayID(day.date))")
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -49,13 +67,18 @@ struct WeekDetailSection: View {
     private static func dayLabel(_ date: Date) -> String {
         dayFormatter.string(from: date).capitalized
     }
+
+    /// "2026-06-10", for UI tests.
+    static func dayID(_ date: Date) -> String {
+        let c = Date.appCalendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+    }
 }
 
 // MARK: - Activity row (read-only)
 
-/// Read-only mirror of `MuscleEntryRowView`'s visual: icon + name + that day's
-/// logged values per the entry's metric. Deliberately omits the checkmark/edit
-/// affordances — history doesn't mutate state.
+/// Mirror of `MuscleEntryRowView`'s visual: icon + name + that day's logged values per the
+/// entry's metric. Editing happens in the day screen (`DayLogView`), not here.
 private struct ActivityDetailRow: View {
     let activity: DayActivity
 

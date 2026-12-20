@@ -3,10 +3,19 @@ import SwiftData
 
 struct HistoryView: View {
   let entries: [MuscleEntry]
+  let actions: DayLogActions
   @StateObject private var viewModel: HistoryViewModel
+  @State private var editingDay: EditedDay?
 
-  init(entries: [MuscleEntry]) {
+  /// `Date` isn't `Identifiable`; the sheet needs an item.
+  private struct EditedDay: Identifiable {
+    let date: Date
+    var id: Date { date }
+  }
+
+  init(entries: [MuscleEntry], actions: DayLogActions = .none) {
     self.entries = entries
+    self.actions = actions
     _viewModel = StateObject(wrappedValue: HistoryViewModel.create(with: entries))
   }
 
@@ -40,11 +49,16 @@ struct HistoryView: View {
         .padding(.horizontal)
 
         // Selected week, day by day
-        WeekDetailSection(days: viewModel.weekBreakdown)
+        WeekDetailSection(days: viewModel.weekBreakdown) { day in
+          editingDay = EditedDay(date: day)
+        }
       }
       .padding(.vertical)
     }
     .background(Color(.systemGroupedBackground))
+    .sheet(item: $editingDay) { day in
+      DayLogView(date: day.date, entries: entries, actions: actions)
+    }
     .navigationTitle("workout_history")
     .navigationBarTitleDisplayMode(.large)
     .onChange(of: entries) { _, newEntries in

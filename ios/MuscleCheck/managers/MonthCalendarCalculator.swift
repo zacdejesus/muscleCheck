@@ -147,7 +147,9 @@ struct MonthCalendarCalculator {
     /// Per-day breakdown of the week containing `date`: only days with ≥1 activity,
     /// ascending by date, entries sorted by name. Same week semantics as the old
     /// `groupedEntries` (`dateInterval(of: .weekOfYear)`).
-    static func weekBreakdown(forWeekContaining date: Date, from entries: [MuscleEntry]) -> [DayActivities] {
+    /// With `through` set, days up to that one are included even when empty (History lists
+    /// them so a forgotten day can be filled in); later days never are.
+    static func weekBreakdown(forWeekContaining date: Date, from entries: [MuscleEntry], through lastDay: Date? = nil) -> [DayActivities] {
         let calendar = Date.appCalendar
         guard let weekInterval = calendar.dateInterval(of: .weekOfYear, for: date) else { return [] }
 
@@ -179,7 +181,8 @@ struct MonthCalendarCalculator {
                     )
                 }
                 .sorted { $0.entry.name < $1.entry.name }
-            if !activities.isEmpty {
+            let isListedEmpty = lastDay.map { dayStart <= calendar.startOfDay(for: $0) } ?? false
+            if !activities.isEmpty || isListedEmpty {
                 result.append(DayActivities(date: dayStart, activities: activities))
             }
         }

@@ -58,10 +58,9 @@ enum SessionFormatting {
         String(format: "%.1f km", meters / 1000)
     }
 
-    /// "20 kg" / "44 lbs" — whole numbers in the user's display unit; storage is kg.
+    /// "20 kg" / "22.5 kg" / "44 lbs" in the user's display unit; storage is kg.
     static func formatWeight(kg: Double) -> String {
-        let unit = UserDefaultsManager.shared.weightUnit
-        return String(format: "%.0f", unit.displayValue(fromKg: kg)) + " " + unit.displayLabel
+        UserDefaultsManager.shared.weightUnit.format(kg: kg)
     }
 
     /// The label for a set of session values under a given metric: "20 kg",

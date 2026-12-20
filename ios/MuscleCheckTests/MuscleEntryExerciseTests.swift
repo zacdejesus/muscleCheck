@@ -25,15 +25,66 @@ struct MuscleEntryExerciseTests {
     }
 
     @Test
-    func renameExerciseTrimsAndIgnoresBlankNames() {
+    func addingAnExistingNameReturnsTheSameExercise() {
+        let group = MuscleEntry(name: "Pecho", category: "gym")
+        let first = group.addExercise(name: "Press banca", metric: .strength, icon: "x")
+        let again = group.addExercise(name: " press BANCA ", metric: .strength, icon: "x")
+        #expect(again.id == first.id)
+        #expect(group.exercises.count == 1)
+    }
+
+    @Test
+    func updateExerciseKeepsSessionsAndIgnoresBlankNames() {
         let group = MuscleEntry(name: "Piernas", category: "gym")
         let ex = group.addExercise(name: "Peso muerto", metric: .strength, icon: "x")
+        group.logExercise(id: ex.id, input: SessionInput(weightKg: 100))
 
-        group.renameExercise(id: ex.id, to: "  Sentadilla  ")
+        group.updateExercise(id: ex.id, name: "  Sentadilla  ", metric: .duration, icon: "y")
         #expect(group.exercises.first?.name == "Sentadilla")
+        #expect(group.exercises.first?.metric == .duration)
+        #expect(group.exercises.first?.icon == "y")
+        #expect(group.exercises.first?.sessions.count == 1)
 
-        group.renameExercise(id: ex.id, to: "   ")
+        group.updateExercise(id: ex.id, name: "   ", metric: .duration, icon: "y")
         #expect(group.exercises.first?.name == "Sentadilla")
+    }
+
+    @Test
+    func deletingTheLastExerciseLogOfADayUnmarksTheGroupThatDay() {
+        let group = MuscleEntry(name: "Piernas", category: "gym")
+        let squat = group.addExercise(name: "Sentadilla", metric: .strength, icon: "x")
+        let press = group.addExercise(name: "Prensa", metric: .strength, icon: "x")
+        let tuesday = Date().addingTimeInterval(-3 * 86_400)
+        group.logExercise(id: squat.id, input: SessionInput(weightKg: 80), date: tuesday)
+        group.logExercise(id: press.id, input: SessionInput(weightKg: 120), date: tuesday)
+
+        group.deleteExerciseLog(id: squat.id, on: tuesday)
+        #expect(group.sessions.count == 1)          // press still logged → still trained
+
+        group.deleteExerciseLog(id: press.id, on: tuesday)
+        #expect(group.sessions.isEmpty)
+        #expect(group.exercises.allSatisfy { $0.sessions.isEmpty })
+    }
+
+    @Test
+    func markAndUnmarkAPastDay() {
+        let yoga = MuscleEntry(name: "Yoga", category: "yoga")
+        let day = Date().addingTimeInterval(-10 * 86_400)
+        yoga.markTrained(on: day)
+        yoga.markTrained(on: day)
+        #expect(yoga.sessions.count == 1)
+
+        yoga.unmarkTrained(on: day)
+        #expect(yoga.sessions.isEmpty)
+    }
+
+    @Test
+    func pastDaysAreStoredAtNoonAndTodayKeepsItsTime() {
+        let cal = Date.appCalendar
+        let now = cal.date(bySettingHour: 7, minute: 30, second: 0, of: Date())!
+        #expect(ContentViewModel.logDate(for: now, now: now) == now)
+        let past = cal.date(byAdding: .day, value: -2, to: now)!
+        #expect(cal.component(.hour, from: ContentViewModel.logDate(for: past, now: now)) == 12)
     }
 
     @Test

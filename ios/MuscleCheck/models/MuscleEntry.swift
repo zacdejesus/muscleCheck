@@ -187,10 +187,18 @@ class MuscleEntry: Identifiable, Hashable, Equatable {
 
   // MARK: - Exercises (Fase 2)
 
-  /// Appends a new exercise to this group and returns it.
+  /// Appends a new exercise to this group and returns it. A name the group already has
+  /// (ignoring case and accents) returns that exercise instead, so "Bench" and "bench"
+  /// never end up as two histories.
   @discardableResult
   func addExercise(name: String, metric: MetricType, icon: String) -> Exercise {
-      let ex = Exercise(name: name.trimmingCharacters(in: .whitespacesAndNewlines), icon: icon, metric: metric)
+      let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+      if let existing = exercises.first(where: {
+          $0.name.compare(trimmed, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+      }) {
+          return existing
+      }
+      let ex = Exercise(name: trimmed, icon: icon, metric: metric)
       exercises.append(ex)
       return ex
   }
@@ -199,11 +207,60 @@ class MuscleEntry: Identifiable, Hashable, Equatable {
       exercises.removeAll { $0.id == id }
   }
 
-  /// Renames an exercise. Blank names are ignored so a row never ends up unlabeled.
-  func renameExercise(id: UUID, to name: String) {
+  /// Edits an exercise's name, metric and icon; its logged sessions stay. A blank name
+  /// keeps the old one so a row never ends up unlabeled.
+  func updateExercise(id: UUID, name: String, metric: MetricType, icon: String) {
+      guard let idx = exercises.firstIndex(where: { $0.id == id }) else { return }
       let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-      guard !trimmed.isEmpty, let idx = exercises.firstIndex(where: { $0.id == id }) else { return }
-      exercises[idx].name = trimmed
+      if !trimmed.isEmpty { exercises[idx].name = trimmed }
+      exercises[idx].metric = metric
+      exercises[idx].icon = icon
+  }
+
+  // MARK: - Any-day logging (History edits)
+
+  /// Marks the group trained on `date` with no values. No-op if it already is.
+  func markTrained(on date: Date) {
+      guard !sessions.contains(where: { Date.appCalendar.isDate($0.date, inSameDayAs: date) }) else { return }
+      sessions.append(WorkoutSession(date: date))
+  }
+
+  /// Upserts the group's own session on `date` (groups without exercises that still log a
+  /// value, e.g. a run). Replaces every value, like `logExercise` does.
+  func setSession(on date: Date, input: SessionInput) {
+      let cal = Date.appCalendar
+      if let idx = sessions.firstIndex(where: { cal.isDate($0.date, inSameDayAs: date) }) {
+          sessions[idx].weight = input.weightKg
+          sessions[idx].sets = input.sets
+          sessions[idx].reps = input.reps
+          sessions[idx].durationSeconds = input.durationSeconds
+          sessions[idx].distanceMeters = input.distanceMeters
+      } else {
+          sessions.append(WorkoutSession(
+              weight: input.weightKg, sets: input.sets, reps: input.reps,
+              durationSeconds: input.durationSeconds, distanceMeters: input.distanceMeters, date: date))
+      }
+  }
+
+  /// Deletes one exercise's log on `date`. When it was the group's last exercise logged
+  /// that day, the group stops counting as trained that day too.
+  func deleteExerciseLog(id: UUID, on date: Date) {
+      let cal = Date.appCalendar
+      guard let idx = exercises.firstIndex(where: { $0.id == id }) else { return }
+      exercises[idx].sessions.removeAll { cal.isDate($0.date, inSameDayAs: date) }
+      let anyLeft = exercises.contains { ex in ex.sessions.contains { cal.isDate($0.date, inSameDayAs: date) } }
+      if !anyLeft {
+          sessions.removeAll { cal.isDate($0.date, inSameDayAs: date) }
+      }
+  }
+
+  /// Un-marks the group on `date`: drops its own session and any exercise logs that day.
+  func unmarkTrained(on date: Date) {
+      let cal = Date.appCalendar
+      sessions.removeAll { cal.isDate($0.date, inSameDayAs: date) }
+      for idx in exercises.indices {
+          exercises[idx].sessions.removeAll { cal.isDate($0.date, inSameDayAs: date) }
+      }
   }
 
   /// Logs today's values for one exercise AND marks the GROUP trained today, so the

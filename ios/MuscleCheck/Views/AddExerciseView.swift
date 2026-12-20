@@ -20,9 +20,8 @@ struct AddExerciseView: View {
     @Query(sort: \CustomCategory.sortOrder) private var customCategories: [CustomCategory]
     @Query private var entries: [MuscleEntry]
 
-    /// Context-aware default: reopening the sheet starts on the last category used.
-    @AppStorage("lastAddCategory") private var lastAddCategory: String = ActivityCategory.gym.rawValue
-
+    /// Always opens on gym: most people come here to add a muscle group, and a fixed
+    /// start keeps "create" in the same place every time.
     @State private var selectedCategoryID: String = ActivityCategory.gym.rawValue
     /// Entries created during THIS sheet presentation: still un-addable (re-tap
     /// deletes them — no history to lose). Older entries stay locked: un-adding
@@ -33,9 +32,6 @@ struct AddExerciseView: View {
     /// Bumped on every successful add — drives the success haptic.
     @State private var addCount = 0
     @State private var errorMessage: String?
-    /// Smart-start runs once. Returning from a pushed form re-fires `.onAppear`,
-    /// and without this it would yank the user off the category they were on.
-    @State private var didPickStart = false
 
     /// `.custom` is the resolver's orphan bucket, not a discipline anyone picks.
     private var selectableBuiltIns: [ActivityCategory] {
@@ -119,11 +115,15 @@ struct AddExerciseView: View {
                     .padding(.vertical, 10)
 
                 List {
+                    // Create first and on its own: it's the main way in for a group
+                    // that isn't in the presets, so it can't sit below a long list.
+                    Section {
+                        createOwnRow
+                    }
                     Section {
                         ForEach(rows) { row in
                             pickerRow(row)
                         }
-                        createOwnRow
                     } header: {
                         Text(promptKey)
                             .font(.appSubheadline)
@@ -149,7 +149,6 @@ struct AddExerciseView: View {
                         .accessibilityIdentifier("add.done")
                 }
             }
-            .onAppear(perform: pickStartingCategory)
             .tint(Color.brand)
         }
         .sensoryFeedback(.success, trigger: addCount)
@@ -196,7 +195,6 @@ struct AddExerciseView: View {
     private func categoryChip(id: String, name: String, icon: String) -> some View {
         Button {
             selectedCategoryID = id
-            lastAddCategory = id
             errorMessage = nil
         } label: {
             chipLabel(name: name, icon: icon, isSelected: selectedCategoryID == id)
@@ -288,12 +286,15 @@ struct AddExerciseView: View {
             )
         } label: {
             HStack(spacing: 12) {
-                Image(systemName: "pencil")
+                Image(systemName: "plus.circle.fill")
+                    .font(.title2)
                     .foregroundStyle(Color.brand)
                     .frame(width: 28)
                 Text(isGymSelected ? "add_create_custom_gym" : "add_create_custom_generic")
+                    .font(.appHeadline)
                     .foregroundStyle(Color.brand)
             }
+            .padding(.vertical, 4)
         }
         .accessibilityIdentifier("add.createCustom")
     }
@@ -345,44 +346,6 @@ struct AddExerciseView: View {
             count: added.count
         ))
     }
-
-    /// Start on the remembered category — unless it has nothing actionable (the
-    /// post-onboarding reality: every gym preset already seeded). Then jump to the
-    /// first built-in that still has pending presets, so the first-timer's first
-    /// open shows tappable rows instead of a wall of checkmarks.
-    private func pickStartingCategory() {
-        // First appearance only — a pop-back from the create form must not
-        // re-run this and move the user off their category.
-        guard !didPickStart else { return }
-        didPickStart = true
-
-        let stillExists = ActivityCategory(rawValue: lastAddCategory) != nil
-            || customCategories.contains { $0.id == lastAddCategory }
-        var candidate = stillExists && lastAddCategory != ActivityCategory.custom.rawValue
-            ? lastAddCategory
-            : ActivityCategory.gym.rawValue
-
-        // Only jump off a fully-seeded BUILT-IN. A custom category has no presets
-        // but is always actionable (you can create your own there), so it must not
-        // count as "nothing to do" — otherwise the smart-start bounces off it.
-        if ActivityCategory(rawValue: candidate) != nil,
-           !hasPendingPresets(candidate),
-           let firstPending = selectableBuiltIns.first(where: { hasPendingPresets($0.rawValue) }) {
-            candidate = firstPending.rawValue
-        }
-        selectedCategoryID = candidate
-    }
-
-    private func hasPendingPresets(_ categoryID: String) -> Bool {
-        guard let builtIn = ActivityCategory(rawValue: categoryID) else { return false }
-        let added = addedNames
-        let categoryEntries = entries.filter { $0.category == categoryID }
-        return builtIn.presetEntries.contains {
-            let name = NSLocalizedString($0.nameKey, comment: "")
-            return !added.contains(MuscleEntryManager.normalizedName(name))
-                && !TargetMuscle.repeatsMuscle(ofName: name, in: categoryEntries)
-        }
-    }
 }
 
 // MARK: - Create custom activity (pushed)
@@ -403,7 +366,11 @@ private struct CreateEntryFormView: View {
     @State private var metric: MetricType
     @State private var icon: String
     @State private var errorMessage: String?
+    /// Exercises typed in the form, created inside the group on save.
+    @State private var exerciseNames: [String] = []
+    @State private var newExercise = ""
     @FocusState private var nameFocused: Bool
+    @FocusState private var exerciseFocused: Bool
 
     init(categoryID: String, isGym: Bool, defaultMetric: MetricType, defaultIcon: String, onAdded: @escaping (MuscleEntry) -> Void = { _ in }) {
         self.categoryID = categoryID
@@ -433,6 +400,33 @@ private struct CreateEntryFormView: View {
                 .accessibilityIdentifier("add.metricPicker")
             }
 
+            // Exercises right away, so a new group doesn't need a second trip through
+            // the home to fill it. Check-only activities have nothing to log per exercise.
+            if metric != .none {
+                Section {
+                    ForEach(exerciseNames, id: \.self) { exercise in
+                        Text(exercise)
+                    }
+                    .onDelete { exerciseNames.remove(atOffsets: $0) }
+                    HStack {
+                        Image(systemName: "plus")
+                            .foregroundStyle(Color.brand)
+                        TextField("group_add_exercise", text: $newExercise)
+                            .focused($exerciseFocused)
+                            .submitLabel(.next)
+                            .onSubmit {
+                                appendExercise()
+                                exerciseFocused = true
+                            }
+                            .accessibilityIdentifier("add.exerciseField")
+                    }
+                } header: {
+                    Text("add_exercises_section")
+                } footer: {
+                    Text("add_exercises_footer")
+                }
+            }
+
             Section("select_icon") {
                 IconGridPicker(selectedIcon: $icon)
             }
@@ -458,7 +452,18 @@ private struct CreateEntryFormView: View {
         .tint(Color.brand)
     }
 
+    /// Adds the typed exercise to the list; duplicates (ignoring case and accents) are skipped.
+    private func appendExercise() {
+        let trimmed = newExercise.trimmingCharacters(in: .whitespacesAndNewlines)
+        newExercise = ""
+        guard !trimmed.isEmpty, !exerciseNames.contains(where: {
+            $0.compare(trimmed, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+        }) else { return }
+        exerciseNames.append(trimmed)
+    }
+
     private func save() {
+        appendExercise()    // a name typed without Return still counts
         do {
             let entry = try MuscleEntryManager(context: context).addEntry(
                 name: name,
@@ -466,6 +471,12 @@ private struct CreateEntryFormView: View {
                 icon: icon,
                 metric: metric == defaultMetric ? nil : metric
             )
+            if metric != .none, !exerciseNames.isEmpty {
+                for exercise in exerciseNames {
+                    entry.addExercise(name: exercise, metric: metric, icon: icon)
+                }
+                try context.save()
+            }
             onAdded(entry)
             dismiss()
         } catch {

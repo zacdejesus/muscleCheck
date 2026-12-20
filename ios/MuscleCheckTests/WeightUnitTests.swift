@@ -50,6 +50,38 @@ struct WeightUnitTests {
         }
     }
 
+    // MARK: - decimals (parse + display)
+
+    @Test
+    func parseAcceptsCommaOrPointAndRoundsToOneDecimal() {
+        #expect(WeightUnit.parse("22.5") == 22.5)
+        #expect(WeightUnit.parse("22,5") == 22.5)
+        #expect(WeightUnit.parse("40") == 40)
+        #expect(WeightUnit.parse("22.46") == 22.5)
+        #expect(WeightUnit.parse("") == nil)
+        #expect(WeightUnit.parse("0") == nil)
+        #expect(WeightUnit.parse("abc") == nil)
+    }
+
+    @Test
+    func displayShowsADecimalOnlyWhenThereIsOne() {
+        let en = Locale(identifier: "en_US"), es = Locale(identifier: "es_ES")
+        #expect(WeightUnit.kg.format(kg: 40, locale: en) == "40 kg")
+        #expect(WeightUnit.kg.format(kg: 22.5, locale: en) == "22.5 kg")
+        #expect(WeightUnit.kg.displayNumber(fromKg: 22.5, locale: es) == "22,5")
+        #expect(WeightUnit.kg.displayNumber(fromKg: 1500, locale: en) == "1500")
+    }
+
+    @Test
+    func lbsTypedValueReadsBackUnchanged() {
+        let en = Locale(identifier: "en_US")
+        for typed in [50.0, 45.5, 135.0] {
+            let stored = WeightUnit.lbs.toKg(typed)
+            #expect(WeightUnit.lbs.displayNumber(fromKg: stored, locale: en)
+                    == typed.formatted(.number.precision(.fractionLength(0...1)).locale(en)))
+        }
+    }
+
     // MARK: - display label
 
     @Test

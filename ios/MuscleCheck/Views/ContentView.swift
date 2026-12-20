@@ -204,7 +204,15 @@ struct ContentView: View {
           // Short label ("Historial"/"History") + smaller font: frees horizontal space so
           // the trailing icons fit before iOS has to collapse any into the overflow.
           NavigationLink("navigation_history_button") {
-            HistoryView(entries: entries)
+            HistoryView(entries: entries, actions: DayLogActions(
+              logExercise: { ex, input, group, day in viewModel.logExercise(ex, input, in: group, on: day) },
+              logGroup: { group, input, day in viewModel.logGroup(group, input, on: day) },
+              deleteExerciseLog: { ex, group, day in viewModel.deleteExerciseLog(ex, in: group, on: day) },
+              unmarkGroup: { group, day in viewModel.unmarkGroup(group, on: day) },
+              editExercise: { ex, name, metric, icon, group in
+                viewModel.updateExercise(ex, name: name, metric: metric, icon: icon, in: group)
+              }
+            ))
           }
           .foregroundColor(Color.brand)
           .font(.appSubheadline)
@@ -355,38 +363,48 @@ struct ContentView: View {
           onAddExercise: { name, metric, icon, initial in
             viewModel.addExercise(name: name, metric: metric, icon: icon, initial: initial, to: entry)
           },
-          onRenameExercise: { ex, name in viewModel.renameExercise(ex, to: name, in: entry) },
+          onEditExercise: { ex, name, metric, icon in
+            viewModel.updateExercise(ex, name: name, metric: metric, icon: icon, in: entry)
+          },
           onDeleteExercise: { ex in viewModel.deleteExercise(ex, from: entry) }
         )
       }
     }
   }
 
-  /// "Up today · Legs + Abs": the coach's day, stated instead of asked for. Shows today's
-  /// cached pair when there is one; otherwise it invites to generate it.
+  /// The coach's banner, the app's star feature. Before a suggestion: the question the user
+  /// already has ("What should I train today?") and why to trust the answer (it's built from
+  /// their week). After: today's pair and how much is in it.
   private var todaySuggestionBanner: some View {
     Button(action: openSuggestion) {
-      HStack(spacing: 6) {
+      HStack(spacing: 12) {
         Image(systemName: "sparkles")
+          .font(.title3)
           .foregroundStyle(Color.brand)
-        Text("today_suggestion_title")
-          .fontWeight(.semibold)
-          .foregroundStyle(Color.brand)
-        if let groups = coach.routineSuggestion?.blocks.map(\.groupName), !groups.isEmpty {
-          Text("· " + groups.joined(separator: " + "))
-            .foregroundStyle(Color.textPrimary)
-            .lineLimit(1)
-        } else {
-          Text("today_suggestion_cta")
-            .foregroundStyle(Color.textSecondary)
-            .lineLimit(1)
+        VStack(alignment: .leading, spacing: 2) {
+          if let suggestion = coach.routineSuggestion, !suggestion.blocks.isEmpty {
+            Text(String(format: NSLocalizedString("today_suggestion_ready", comment: ""),
+                        suggestion.blocks.map(\.groupName).joined(separator: " + ")))
+              .font(.appSubheadline.weight(.semibold))
+              .foregroundStyle(Color.textPrimary)
+            Text("today_suggestion_detail \(suggestion.blocks.reduce(0) { $0 + $1.exercises.count })")
+              .font(.appCaption)
+              .foregroundStyle(Color.textSecondary)
+          } else {
+            Text("today_suggestion_question")
+              .font(.appSubheadline.weight(.semibold))
+              .foregroundStyle(Color.textPrimary)
+            Text("today_suggestion_why")
+              .font(.appCaption)
+              .foregroundStyle(Color.textSecondary)
+          }
         }
+        .lineLimit(1)
         Spacer(minLength: 8)
         Image(systemName: "chevron.right")
           .font(.appCaption.weight(.semibold))
           .foregroundStyle(.tertiary)
       }
-      .font(.appSubheadline)
       .padding(.vertical, 12)
       .padding(.horizontal, 16)
       .background(Color.surfaceElevated, in: RoundedRectangle(cornerRadius: 12))
@@ -394,6 +412,8 @@ struct ContentView: View {
     }
     .buttonStyle(.plain)
     .padding(.horizontal)
+    // Same fixed gap as below the streak card, so the banner never sticks to the list.
+    .padding(.bottom, 16)
     .accessibilityIdentifier("home.suggestDay")
   }
 

@@ -161,6 +161,17 @@ struct MonthCalendarCalculatorTests {
     }
 
     @Test
+    func testWeekBreakdownListsEmptyDaysUpToTheLastDayOnly() {
+        let pecho = makeEntry(name: "Pecho", dates: [date(2026, 6, 9)])
+        let result = MonthCalendarCalculator.weekBreakdown(
+            forWeekContaining: date(2026, 6, 10), from: [pecho], through: date(2026, 6, 11))
+        let days = result.map { Date.appCalendar.component(.day, from: $0.date) }
+        #expect(days == [8, 9, 10, 11])                    // Mon…Thu, nothing after
+        #expect(result[0].activities.isEmpty)
+        #expect(result[1].activities.map(\.entry.name) == ["Pecho"])
+    }
+
+    @Test
     func testWeekBreakdownDaysAscending() {
         let e = makeEntry(name: "Pecho", dates: [date(2026, 6, 12), date(2026, 6, 8)])
         let result = MonthCalendarCalculator.weekBreakdown(forWeekContaining: date(2026, 6, 10), from: [e])
