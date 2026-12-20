@@ -30,15 +30,15 @@ final class SessionLogUITests: XCTestCase {
         let app = makeApp()
         app.launch()
 
-        // 1. Tap the "Chest" gym row by name → opens the group's exercises (Fase 2:
-        //    tapping a group no longer opens a single-value editor).
-        let chestRow = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Chest")).firstMatch
+        // 1. Unfold the "Chest" gym row with its trailing zone → its exercises show up
+        //    below it (tapping the name is the weekly check, not navigation).
+        let chestRow = app.buttons["row.expand.Chest"]
         XCTAssertTrue(chestRow.waitForExistence(timeout: 15), "Chest gym row not rendered")
         chestRow.tap()
 
         // 2. Add an exercise to the group.
         XCTAssertTrue(app.buttons["group.addExercise"].waitForExistence(timeout: 5),
-                      "Group detail did not open on tapping a gym row")
+                      "Group did not unfold on tapping its trailing zone")
         app.buttons["group.addExercise"].tap()
         let name = app.textFields["group.exerciseName"]
         XCTAssertTrue(name.waitForExistence(timeout: 5), "Exercise name field missing")
@@ -73,7 +73,7 @@ final class SessionLogUITests: XCTestCase {
         attachScreenshot(app, name: "02-filled")
         app.navigationBars.buttons["Save"].tap()
 
-        // 5. Back on the group detail: the exercise row shows "80 kg" (SwiftUI may merge
+        // 5. Back on the home list: the exercise row shows "80 kg" (SwiftUI may merge
         //    the row's Texts into one element, so match by CONTAINS).
         let weightLabel = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "80 kg")).firstMatch
         XCTAssertTrue(weightLabel.waitForExistence(timeout: 5),
@@ -124,7 +124,7 @@ final class SessionLogUITests: XCTestCase {
         // Tap the new row — the modal must NOT open (its metric logs nothing). The row
         // can land below the fold of the lazy List (other suites may have seeded more
         // entries on this simulator), so scroll it into existence first.
-        let row = app.staticTexts[entryName]
+        let row = app.buttons["row.check.\(entryName)"]
         for _ in 0..<4 where !row.exists { app.swipeUp() }
         XCTAssertTrue(row.waitForExistence(timeout: 5), "Stretching row was not created")
         row.tap()

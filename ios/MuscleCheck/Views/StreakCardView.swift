@@ -9,6 +9,9 @@ import SwiftUI
 
 struct StreakCardView: View {
     @ObservedObject var viewModel: StreakViewModel
+    /// Groups checked this week out of all of them. Hidden while the list is empty.
+    var weekDone: Int = 0
+    var weekTotal: Int = 0
 
     var body: some View {
         HStack(spacing: 16) {
@@ -27,6 +30,8 @@ struct StreakCardView: View {
                 Text("streak_current")
                     .font(.appCaption)
                     .foregroundColor(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
             .frame(maxWidth: .infinity)
 
@@ -46,8 +51,30 @@ struct StreakCardView: View {
                 Text("streak_max")
                     .font(.appCaption)
                     .foregroundColor(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
             .frame(maxWidth: .infinity)
+
+            if weekTotal > 0 {
+                Divider()
+                    .frame(height: 40)
+
+                // This week's progress: gives crossing rows off a visible goal.
+                VStack(spacing: 4) {
+                    Text("\(weekDone)/\(weekTotal)")
+                        .font(.appTitle.bold())
+                        .foregroundStyle(Color.brand)
+                        .contentTransition(.numericText())
+                        .animation(.spring, value: weekDone)
+                    Text("streak_this_week")
+                        .font(.appCaption)
+                        .foregroundColor(.secondary)
+                }
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("home.weekProgress")
+            }
         }
         .padding(.vertical, 12)
         .padding(.horizontal, 16)

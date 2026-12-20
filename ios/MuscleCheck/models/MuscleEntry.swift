@@ -199,6 +199,13 @@ class MuscleEntry: Identifiable, Hashable, Equatable {
       exercises.removeAll { $0.id == id }
   }
 
+  /// Renames an exercise. Blank names are ignored so a row never ends up unlabeled.
+  func renameExercise(id: UUID, to name: String) {
+      let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+      guard !trimmed.isEmpty, let idx = exercises.firstIndex(where: { $0.id == id }) else { return }
+      exercises[idx].name = trimmed
+  }
+
   /// Logs today's values for one exercise AND marks the GROUP trained today, so the
   /// weekly check / streak / stats (which read the group's `sessions`) keep working
   /// untouched. Upserts today's session on the exercise (no duplicate per day).
@@ -222,19 +229,29 @@ class MuscleEntry: Identifiable, Hashable, Equatable {
       }
   }
 
-  /// Row label under the group name. With exercises: "3 ejercicios · Peso muerto 100 kg"
-  /// (count + the most recently logged exercise). Without exercises, falls back to the
-  /// group's own single-value label so nothing regresses.
+  /// Row label on the home row: the most recently logged exercise and its value
+  /// ("Peso muerto 100 kg"). Without logged exercises, falls back to the group's own
+  /// single-value label so nothing regresses.
   var exercisesSummary: String? {
-      guard !exercises.isEmpty else { return formattedLastMetric }
-      let count = exercises.count
-      let unit = NSLocalizedString(count == 1 ? "exercise_count_one" : "exercise_count_other", comment: "")
       let recent = exercises.max {
           ($0.sessions.map(\.date).max() ?? .distantPast) < ($1.sessions.map(\.date).max() ?? .distantPast)
       }
       if let recent, let value = recent.summary {
-          return "\(count) \(unit) · \(recent.name) \(value)"
+          return "\(recent.name) \(value)"
       }
-      return "\(count) \(unit)"
+      return formattedLastMetric
+  }
+
+  /// Whole days since the last session, or nil if the group was never trained.
+  func daysSinceLastSession(now: Date = Date()) -> Int? {
+      guard let last = sessions.map(\.date).max() else { return nil }
+      let cal = Date.appCalendar
+      return cal.dateComponents([.day], from: cal.startOfDay(for: last), to: cal.startOfDay(for: now)).day
+  }
+
+  /// More than a week without training this group: the home row says so instead of
+  /// showing the last value, because "what am I neglecting" is the more useful answer.
+  func isOverdue(now: Date = Date()) -> Bool {
+      (daysSinceLastSession(now: now) ?? 0) > 7
   }
 }

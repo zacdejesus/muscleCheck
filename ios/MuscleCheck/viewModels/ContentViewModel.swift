@@ -202,9 +202,20 @@ final class ContentViewModel: ObservableObject {
     if !wasTrained { didRegisterTraining(group, source: .app) }
   }
 
-  func addExercise(name: String, metric: MetricType, icon: String, to group: MuscleEntry) {
-    group.addExercise(name: name, metric: metric, icon: icon)
-    persist("Failed to add exercise")
+  /// Creates an exercise. An optional first value (entered in the add form) is logged
+  /// as today's session, the same as logging it from the row, so it also marks the group trained.
+  func addExercise(name: String, metric: MetricType, icon: String, initial: SessionInput? = nil, to group: MuscleEntry) {
+    let ex = group.addExercise(name: name, metric: metric, icon: icon)
+    if let initial {
+      logExercise(ex, initial, in: group)
+    } else {
+      persist("Failed to add exercise")
+    }
+  }
+
+  func renameExercise(_ exercise: Exercise, to name: String, in group: MuscleEntry) {
+    group.renameExercise(id: exercise.id, to: name)
+    persist("Failed to rename exercise")
   }
 
   func deleteExercise(_ exercise: Exercise, from group: MuscleEntry) {
