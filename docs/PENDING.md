@@ -1,12 +1,14 @@
 # Pending — where to start
 
-> Snapshot 2026-12-07. 2.3.0 is live on iOS and Android. Priorities and funnel in `docs/roadmap.md`.
+> Snapshot 2026-12-20. 2.3.0 is live on iOS and Android; `main` carries unreleased work since
+> (#66–#69). Priorities and funnel in `docs/roadmap.md`.
 
 ## 🚨 Risks first
 
-- **Android Pro is still a stub.** Release builds hide the paywall (`ProStore.purchasesEnabled`).
-  **Real fix:** RevenueCat (one class), blocked on Play Billing products, the Android public API
-  key and the Android app in the RevenueCat project.
+- **Android Pro: code merged (#64), setup missing.** Release builds from `main` now show the
+  paywall. Don't ship Android until the outside setup is done: Play Console merchant account,
+  the three Play products, a service account in RevenueCat and the RevenueCat offering. Then
+  test a real purchase on a device.
 - **PCC entitlement.** Without `com.apple.developer.private-cloud-compute`, FoundationModels traps
   (fatal error) instead of throwing, so an unsigned build crashes on "Suggested day". Build the
   simulator with signing on, and check every new provisioning profile.
@@ -53,13 +55,13 @@
 
 ## 2 · Adoption
 
-### Home restructure: cross off + unfold (`feature/strike-through-home`, iOS)
+### Home restructure: cross off + unfold (#68, iOS)
 
 Why: testers who go to the gym don't understand the app (what to do on first open) or what
 checking gives them. The row now shows the reward, the last weight, and checking is crossing
 the name off. Mockups: Claude Design canvas "MuscleCheck — Esta semana".
 
-Done (uncommitted, builds, unit tests + `SessionLogUITests` pass on the simulator):
+Merged in #68:
 
 - [x] No check circle: tapping the icon or name crosses it off (animated stroke, dimmed, haptic).
 - [x] Tapping the trailing zone (last value + chevron) unfolds the group's exercises inline,
@@ -86,7 +88,6 @@ Pending:
 - [ ] **Widget** still shows circles.
 - [ ] **Android** parity.
 - [ ] **Docs**: roadmap entry, screenshots in the store listing.
-- [ ] Commit + PR. `ExerciseRowSnapshotTests` fails locally (already skipped in CI, unrelated).
 - [ ] Later, if the funnel needs it: prefilled weight right when crossing off.
 
 - **Crashlytics:** confirm `MuscleEntry.exercisesSummary.getter` (EXC_BREAKPOINT) doesn't come
@@ -102,7 +103,7 @@ Pending:
 
 ### Exercise logging follow-ups (iOS)
 
-Designed 2026-11-23. Order = build order.
+Designed 2026-11-23. Order = build order. Merged in #69.
 
 - [x] **Weight with decimals.** Up to one decimal (22.5 kg), comma or point. Display shows the
       decimal only when there is one ("40 kg", "22.5 kg"). Stored in kg; lbs rounded only on
@@ -130,14 +131,10 @@ Designed 2026-11-23. Order = build order.
 - **Assay in the test target** (#58): `MuscleCheckAITests` runs the coach's real prompts,
   schemas and fallback on `FakeModel`. When the coach's schema changes, update the fixtures
   in the same PR: CI tests the PR merged into `main`, and #60 broke them silently that way.
-- **Test bug:** `OnboardingUITests` fails on intra-suite order (the `-resetOnboarding` hook
-  doesn't restore first-run after an onboarding already completed in the same clone).
 - **Dead code:** `ContentViewModel.saveSession(_:for:)` (iOS) and `HomeViewModel.saveSession` +
   the group-level `SessionLogSheet` (Android, `sessionEntry` is never set). Tested on iOS —
   decide whether to remove on both.
 - **Cleanup:** the `.none` case folded into `.strength` inside `SessionLogView`.
-- **Copy:** Spanish mixes *tú* and *vos* ("Elegí otra semana", "Todavía no agregaste
-  ejercicios") — unify on *tú*, like the rest of the app.
 - **CI:** add lint; later, TestFlight distribution.
 - **Release builds:** run `./gradlew clean` before an Android release build, and don't switch
   branches mid-build (a mixed tree shipped a stale APK once). New iOS snapshot suites go in the
