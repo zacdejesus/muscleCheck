@@ -78,6 +78,13 @@ Each bet: the stage it moves, the hypothesis, and what would kill it.
   conversion channel (RevenueCat supports promotional entitlements). Open: one-time or
   recurring? Reset on a broken streak?
 
+- **AI coach on Android via Firebase AI Logic (F12-A)**: Android has no coach today because
+  Apple Foundation Models only exist on iOS. Bring the same suggested day to Android with
+  Gemini through Firebase AI Logic (formerly "Vertex AI in Firebase"), inside the Firebase
+  project the app already uses for Analytics and Crashlytics. Pro-only (each call costs money,
+  unlike on-device). Kill signal: Android Pro users open it once and never again, or the
+  per-user cost eats the Pro margin.
+
 ### Parked — pull against the positioning
 Detailed per-set logging (F13), live timed sessions (F14), body weight/height profile (F15).
 Reasons in appendix D. Revisit only with repeated demand from active users.
@@ -375,6 +382,36 @@ instructions, body part / target / secondary-muscle metadata). Blockers: (1) the
 non-commercial → license ExerciseDB at the source (AscendAPI/RapidAPI) since the app is
 monetized; (2) the assets would bloat the bundle → ship a small subset per group or fetch on
 demand; (3) visual ideas only, gym only — never a path into per-set logging (that's F13).
+
+**F12-A · AI coach on Android (Firebase AI Logic / Vertex AI).** Added 2026-12-17.
+Android ships without the coach: FoundationModels is iOS-only, and nothing equivalent exists in
+the Android code. Same behavior as F12, different model.
+
+*Why this way*
+- **Real users get a missing feature:** parity with iOS for the suggested day.
+- **Revenue:** Pro-only on Android, sold through the RevenueCat entitlement that already exists.
+  On iOS the coach stays free (on-device, no per-call cost); on Android each call has a cost.
+- **Reuses the F12 work:** rotation stays in code (the `WorkoutEligibility` rule, ported to a
+  pure Kotlin function with the same tests), and the instruction/prompt is the one tuned in
+  `docs/feature12-prompt-tuning.md`. The model only picks 2 coherent groups from the eligible
+  ones + 3 exercises each. Only the model changes.
+- **Stack:** Firebase AI Logic SDK with Gemini (a Flash model) on the Vertex AI backend, in the
+  same Firebase project as Analytics/Crashlytics. Structured output with a JSON schema that
+  mirrors the iOS `@Generable` type.
+
+*Guardrails (before shipping)*
+- **Firebase App Check** enabled so the endpoint can't be called from outside the app.
+- **Per-user limit** (e.g. a few generations per day; the daily cache from F12 already covers
+  reopening) and a **budget alert** on the Google Cloud billing account.
+- **Data sent:** only the eligible group names and recent exercise names, never photos or
+  health data. Update the privacy policy and the Play data-safety form.
+- **Validate output in code:** groups must belong to the eligible set; otherwise retry once,
+  then fall back to a code-only suggestion.
+
+*Open questions*
+- Exact model and per-call cost at current pricing; daily limit per user.
+- Should iOS devices without Apple Intelligence also use this path (Pro)?
+- Spanish/English/French/Italian output quality vs the on-device model.
 
 **Writing to HealthKit — investigated 2026-09-17, not built.**
 - **Feasible, and half of it exists:** the `com.apple.developer.healthkit` entitlement is there
