@@ -156,7 +156,7 @@ final class MuscleCheckAI: RoutineSuggesting {
             rawBlocks: checked.map { (index: $0.groupIndex, exercises: $0.exercises) },
             eligible: eligible
         )
-        // Stricter than on-device: anything short of a full day is worth a second opinion.
+        // Anything short of a full day is worth a second opinion (the on-device model).
         guard blocks.count == 2 else { throw RoutineSuggestionError.noValidBlocks }
         return RoutineSuggestion(focus: answer.focus, blocks: blocks, rationale: answer.rationale)
     }
@@ -193,7 +193,9 @@ final class MuscleCheckAI: RoutineSuggesting {
 
         guard let latest else { throw RoutineSuggestionError.noContent }
         let result = Self.resolve(latest, eligible: eligible)
-        guard !result.blocks.isEmpty else { throw RoutineSuggestionError.noValidBlocks }
+        // A full day or nothing: the focus line was written for two groups, so a day left
+        // with one after validation would promise what the modal doesn't show.
+        guard result.blocks.count == 2 else { throw RoutineSuggestionError.noValidBlocks }
         return result
     }
 

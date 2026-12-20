@@ -155,4 +155,19 @@ struct MuscleCheckAITests {
             _ = try await coach.suggestWorkout(eligible: groups)
         }
     }
+
+    @Test("On-device answer left with one valid group throws noValidBlocks")
+    func onDeviceWithOneValidGroupThrows() async throws {
+        // The second block's copied name disagrees with its index, so it's dropped and
+        // "Legs and back" would show over a single block.
+        let oneValid = Self.onDeviceAnswer
+            .replacingOccurrences(of: #""groupName": "Back""#, with: #""groupName": "Chest""#)
+        let coach = MuscleCheckAI(sessions: sessions(
+            cloud: FakeModel(), onDevice: FakeModel(.json(oneValid)), cloudGate: .unavailable
+        ))
+
+        await #expect(throws: RoutineSuggestionError.self) {
+            _ = try await coach.suggestWorkout(eligible: groups)
+        }
+    }
 }
