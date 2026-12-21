@@ -70,19 +70,35 @@ final class ProgressPhotoManager {
     /// their records, so CloudKit can back them up. Idempotent: photos that already
     /// have bytes, or whose file is gone, are skipped. The files themselves are left
     /// in place as a fallback; they are not read again once imported.
+    ///
+    /// Works in small batches, each in its own throwaway context inside an
+    /// autorelease pool and saved on its own, yielding between batches: a user with a
+    /// hundred photos never has them all in memory at once, nor blocks the main thread
+    /// for the whole import.
     /// - Returns: how many photos were imported.
     @discardableResult
-    func importLegacyFiles(from directory: URL? = nil) throws -> Int {
-        let directory = directory ?? Self.photosDirectory()
+    static func importLegacyFiles(into container: ModelContainer,
+                                  from directory: URL? = nil,
+                                  batchSize: Int = 10) async throws -> Int {
+        let directory = directory ?? photosDirectory()
+        let pending = #Predicate<ProgressPhoto> { $0.imageData == nil && $0.fileName != "" }
+        let ids = try ModelContext(container).fetchIdentifiers(FetchDescriptor(predicate: pending))
+
         var imported = 0
-        for photo in try context.fetch(FetchDescriptor<ProgressPhoto>()) where photo.imageData == nil {
-            guard !photo.fileName.isEmpty,
-                  let data = try? Data(contentsOf: directory.appendingPathComponent(photo.fileName))
-            else { continue }
-            photo.imageData = data
-            imported += 1
+        for start in stride(from: 0, to: ids.count, by: batchSize) {
+            try autoreleasepool {
+                let context = ModelContext(container)
+                for id in ids[start ..< min(start + batchSize, ids.count)] {
+                    guard let photo = context.model(for: id) as? ProgressPhoto,
+                          let data = try? Data(contentsOf: directory.appendingPathComponent(photo.fileName))
+                    else { continue }
+                    photo.imageData = data
+                    imported += 1
+                }
+                if context.hasChanges { try context.save() }
+            }
+            await Task.yield()
         }
-        if imported > 0 { try context.save() }
         return imported
     }
 

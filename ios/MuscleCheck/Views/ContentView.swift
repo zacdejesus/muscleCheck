@@ -263,7 +263,7 @@ struct ContentView: View {
       .onChange(of: scenePhase, initial: true) { _, newPhase in
         if newPhase == .active {
           viewModel.markAppOpened()
-          viewModel.mergeSyncDuplicates()
+          viewModel.scheduleSyncRefresh()
         }
         if newPhase == .background && UserDefaultsManager.shared.notificationsEnabled {
           Task {
@@ -476,7 +476,10 @@ extension MuscleEntry {
 
 
 #Preview {
-  let container = try! ModelContainer(for: MuscleEntry.self, configurations: ModelConfiguration())
+  let container = try! ModelContainer(
+    for: AppSchema.schema,
+    configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+  )
   
   ContentView(context: container.mainContext)
     .modelContainer(container)

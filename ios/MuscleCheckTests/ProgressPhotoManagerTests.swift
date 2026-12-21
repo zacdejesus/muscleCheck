@@ -98,7 +98,7 @@ struct ProgressPhotoManagerTests {
     }
 
     @Test
-    func importLegacyFilesCopiesBytesOnceAndSkipsMissingFiles() throws {
+    func importLegacyFilesCopiesBytesOnceAndSkipsMissingFiles() async throws {
         let (ctx, url) = try makeContext()
         defer { cleanup(url) }
         let dir = URL.temporaryDirectory.appending(path: "legacy-photos-\(UUID().uuidString)")
@@ -111,15 +111,18 @@ struct ProgressPhotoManagerTests {
         let current = ProgressPhoto(imageData: Data([9]))
         [legacy, missing, current].forEach { ctx.insert($0) }
         try ctx.save()
-        let manager = ProgressPhotoManager(context: ctx)
+        let container = ctx.container
 
-        #expect(try manager.importLegacyFiles(from: dir) == 1)
-        #expect(legacy.imageData == Data([0xFF, 0xD8, 0x01]))
-        #expect(missing.imageData == nil)
-        #expect(current.imageData == Data([9]))
+        // Batch size 1 so more than one batch (and save) runs.
+        #expect(try await ProgressPhotoManager.importLegacyFiles(into: container, from: dir, batchSize: 1) == 1)
+        let fresh = ModelContext(container)
+        let byId = Dictionary(uniqueKeysWithValues: try fresh.fetch(FetchDescriptor<ProgressPhoto>()).map { ($0.id, $0) })
+        #expect(byId[legacy.id]?.imageData == Data([0xFF, 0xD8, 0x01]))
+        #expect(byId[missing.id]?.imageData == nil)
+        #expect(byId[current.id]?.imageData == Data([9]))
         // The file stays as a fallback, and a second run has nothing left to do.
         #expect(FileManager.default.fileExists(atPath: dir.appendingPathComponent("a.jpg").path))
-        #expect(try manager.importLegacyFiles(from: dir) == 0)
+        #expect(try await ProgressPhotoManager.importLegacyFiles(into: container, from: dir) == 0)
     }
 
     @Test
