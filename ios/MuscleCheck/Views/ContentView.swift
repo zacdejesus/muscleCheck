@@ -31,6 +31,8 @@ struct ContentView: View {
   @State private var showingSettings = false
   @State private var showingHistory = false
   @State private var showingProgressPhotos = false
+  @State private var showingHistoryExport = false
+  @State private var showingExportPaywall = false
   @State private var workoutToLog: IdentifiableWorkout?
   @State private var showingRoutineScan = false
   @State private var windowSize: CGSize = .zero
@@ -140,7 +142,17 @@ struct ContentView: View {
       editExercise: { ex, name, metric, icon, group in
         viewModel.updateExercise(ex, name: name, metric: metric, icon: icon, in: group)
       }
-    ))
+    ), onExport: {
+      // PDF export is Pro; free users get the paywall, like progress photos.
+      if storeManager.isPro { showingHistoryExport = true } else { showingExportPaywall = true }
+    })
+    .sheet(isPresented: $showingHistoryExport) {
+      HistoryExportView(entries: entries)
+    }
+    .sheet(isPresented: $showingExportPaywall) {
+      PaywallView()
+        .environmentObject(storeManager)
+    }
   }
 
   private var home: some View {
