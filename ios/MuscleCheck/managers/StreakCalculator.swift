@@ -13,13 +13,12 @@ struct StreakCalculator {
     static func uniqueTrainingDays(from entries: [MuscleEntry]) -> [Date] {
         let calendar = Date.appCalendar
         var uniqueDays: [Date] = []
+        // Day keys seen so far: a set lookup instead of scanning `uniqueDays` per session.
+        var seenDays: Set<Date> = []
 
         for entry in entries {
             for date in entry.sessions.map(\.date) {
-                let alreadyAdded = uniqueDays.contains {
-                    calendar.isDate($0, inSameDayAs: date)
-                }
-                if !alreadyAdded {
+                if seenDays.insert(calendar.startOfDay(for: date)).inserted {
                     uniqueDays.append(date)
                 }
             }
