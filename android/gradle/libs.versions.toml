@@ -17,7 +17,7 @@ glance = "1.1.1"
 coil = "2.7.0"
 junit = "4.13.2"
 coroutinesTest = "1.9.0"
-firebaseBom = "33.7.0"
+firebaseBom = "34.10.0"
 googleServices = "4.4.2"
 crashlytics = "3.0.2"
 # 10.30.x: the newest line built with Kotlin 2.0 (11.x needs Kotlin 2.2).
@@ -54,8 +54,15 @@ coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "coi
 firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
 firebase-analytics = { group = "com.google.firebase", name = "firebase-analytics" }
 firebase-crashlytics = { group = "com.google.firebase", name = "firebase-crashlytics" }
+firebase-ai = { group = "com.google.firebase", name = "firebase-ai" }
+firebase-auth = { group = "com.google.firebase", name = "firebase-auth" }
+firebase-config = { group = "com.google.firebase", name = "firebase-config" }
+firebase-appcheck-playintegrity = { group = "com.google.firebase", name = "firebase-appcheck-playintegrity" }
+firebase-appcheck-debug = { group = "com.google.firebase", name = "firebase-appcheck-debug" }
 revenuecat-purchases = { group = "com.revenuecat.purchases", name = "purchases", version.ref = "revenuecat" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
+# Real org.json for JVM tests: android.jar only ships stubs that throw.
+org-json = { group = "org.json", name = "json", version = "20240303" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutinesTest" }
 
 [plugins]

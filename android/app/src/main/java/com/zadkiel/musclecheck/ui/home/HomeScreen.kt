@@ -52,10 +52,14 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zadkiel.musclecheck.R
 import com.zadkiel.musclecheck.analytics.AnalyticsEvent
+import com.zadkiel.musclecheck.domain.model.ActivityCategory
 import com.zadkiel.musclecheck.domain.model.CategoryResolver
 import com.zadkiel.musclecheck.domain.model.CustomCategory
 import com.zadkiel.musclecheck.domain.model.MuscleEntry
 import com.zadkiel.musclecheck.domain.model.WeightUnit
+import com.zadkiel.musclecheck.ui.home.coach.CoachBanner
+import com.zadkiel.musclecheck.ui.home.coach.CoachSheet
+import com.zadkiel.musclecheck.ui.home.coach.CoachViewModel
 import com.zadkiel.musclecheck.ui.icons.AppIcons
 import com.zadkiel.musclecheck.ui.theme.LocalAccents
 import kotlin.math.roundToInt
@@ -81,8 +85,14 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenProgress: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
+    coachViewModel: CoachViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val coachState by coachViewModel.state.collectAsStateWithLifecycle()
+    // The UI's own language (from the active resources), so the coach answers in the
+    // language the user sees, as iOS does with its bundle localization.
+    val coachLanguage = stringResource(R.string.coach_language_code)
+    var showCoach by remember { mutableStateOf(false) }
     val addError by viewModel.addError.collectAsStateWithLifecycle()
 
     val lastAddCategory by viewModel.lastAddCategory.collectAsStateWithLifecycle()
@@ -142,6 +152,13 @@ fun HomeScreen(
                 maxStreak = state.maxStreak,
                 isAlive = state.isStreakAlive,
             )
+            // Needs two gym groups to pair; the iOS banner also hides on an empty list.
+            if (state.allEntries.count { it.category == ActivityCategory.GYM.id } >= 2) {
+                CoachBanner(onClick = {
+                    showCoach = true
+                    coachViewModel.open(coachLanguage)
+                })
+            }
             Spacer(Modifier.height(16.dp))
 
             if (state.loaded && state.isEmpty) {
@@ -185,6 +202,15 @@ fun HomeScreen(
                 }
             }
         }
+    }
+
+    if (showCoach) {
+        CoachSheet(
+            state = coachState,
+            onAnother = { coachViewModel.generate(coachLanguage, regenerate = true) },
+            onRetry = { coachViewModel.generate(coachLanguage, regenerate = false) },
+            onDismiss = { showCoach = false },
+        )
     }
 
     if (showAddSheet) {

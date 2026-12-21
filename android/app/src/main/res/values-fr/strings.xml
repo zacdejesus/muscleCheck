@@ -192,4 +192,15 @@
     <string name="store_error_no_activity">Impossible d\'ouvrir Google Play. Réessaie.</string>
     <string name="a11y_decrease">Diminuer %1$s</string>
     <string name="a11y_increase">Augmenter %1$s</string>
+
+    <!-- AI coach. coach_language_code is the language the coach answers in: the one this
+         resource folder is in, so it always matches the UI. -->
+    <string name="coach_language_code">fr</string>
+    <string name="coach_suggest_day">Journée d\'entraînement suggérée</string>
+    <string name="coach_title">Ta journée suggérée</string>
+    <string name="coach_generating">Composition de ta journée…</string>
+    <string name="coach_retry">Réessayer</string>
+    <string name="coach_another">Une autre</string>
+    <string name="coach_error">Impossible de générer la suggestion. Réessaie.</string>
+    <string name="coach_no_other_option">Pas d\'autre combinaison pour aujourd\'hui.</string>
 </resources>
