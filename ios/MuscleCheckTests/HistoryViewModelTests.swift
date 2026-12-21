@@ -141,9 +141,9 @@ struct HistoryViewModelTests {
     @Test
     func testSummaryIsEmptyWithoutTraining() {
         let vm = HistoryViewModel(entries: [MuscleEntry(name: "Pecho")], now: { self.date(2026, 6, 10) })
-        #expect(!vm.hasTrainingData)
-        #expect(vm.totalDaysTrained == 0)
-        #expect(vm.muscleFrequency.isEmpty)
+        #expect(!vm.summary.hasTrainingData)
+        #expect(vm.summary.totalDaysTrained == 0)
+        #expect(vm.summary.muscleFrequency.isEmpty)
     }
 
     @Test
@@ -153,11 +153,50 @@ struct HistoryViewModelTests {
         let vm = HistoryViewModel(entries: [chest, back], now: { self.date(2026, 6, 14) })
         vm.displayedMonth = date(2026, 3, 1)
 
-        #expect(vm.hasTrainingData)
-        #expect(vm.totalDaysTrained == 3)
+        #expect(vm.summary.hasTrainingData)
+        #expect(vm.summary.totalDaysTrained == 3)
         // June 8 and 10 fall in the 8-week window; January doesn't.
-        #expect(vm.averageDaysPerWeek == 2.0 / 8.0)
-        #expect(vm.muscleFrequency.map(\.muscle) == ["Pecho", "Espalda"])
-        #expect(vm.muscleFrequency.map(\.count) == [3, 1])
+        #expect(vm.summary.averageDaysPerWeek == 2.0 / 8.0)
+        #expect(vm.summary.muscleFrequency.map(\.muscle) == ["Pecho", "Espalda"])
+        #expect(vm.summary.muscleFrequency.map(\.count) == [3, 1])
+    }
+
+    /// Checking a group mutates an existing model and leaves `entries` as it was (the same
+    /// thing the side panel sees from `@Query`). The cached summary must still pick it up.
+    @Test
+    func testSummaryFollowsSessionsAddedToAnExistingEntry() {
+        let chest = makeEntry(name: "Pecho", dates: [date(2026, 6, 8)])
+        let back = MuscleEntry(name: "Espalda")
+        let vm = HistoryViewModel(entries: [chest, back], now: { self.date(2026, 6, 14) })
+        #expect(vm.summary.totalDaysTrained == 1)
+        #expect(vm.summary.muscleFrequency.map(\.muscle) == ["Pecho"])
+
+        back.addSession(date(2026, 6, 10))
+        #expect(vm.summary.totalDaysTrained == 2)
+        #expect(vm.summary.averageDaysPerWeek == 2.0 / 8.0)
+        #expect(vm.summary.muscleFrequency.map(\.muscle).sorted() == ["Espalda", "Pecho"])
+    }
+
+    @Test
+    func testSummaryFollowsRemovedSessions() {
+        let chest = makeEntry(name: "Pecho", dates: [date(2026, 6, 8), date(2026, 6, 10)])
+        let vm = HistoryViewModel(entries: [chest], now: { self.date(2026, 6, 14) })
+        #expect(vm.summary.totalDaysTrained == 2)
+
+        chest.sessions.removeAll { Date.appCalendar.isDate($0.date, inSameDayAs: self.date(2026, 6, 10)) }
+        #expect(vm.summary.totalDaysTrained == 1)
+    }
+
+    @Test
+    func testSummaryFollowsTheDayRollingOver() {
+        var today = date(2026, 6, 14)
+        // Trained on a Monday; eight weeks later it leaves the average's window.
+        let chest = makeEntry(name: "Pecho", dates: [date(2026, 6, 8)])
+        let vm = HistoryViewModel(entries: [chest], now: { today })
+        #expect(vm.summary.averageDaysPerWeek == 1.0 / 8.0)
+
+        today = date(2026, 8, 3)
+        #expect(vm.summary.averageDaysPerWeek == 0)
+        #expect(vm.summary.totalDaysTrained == 1)
     }
 }

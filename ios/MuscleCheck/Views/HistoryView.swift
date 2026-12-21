@@ -20,14 +20,15 @@ struct HistoryView: View {
   }
 
   var body: some View {
+    let summary = viewModel.summary
     ScrollView {
       VStack(alignment: .leading, spacing: 20) {
         // All-time summary. It doesn't follow the calendar: the month's own figure is the
         // caption right below, next to the grid it describes. The streak lives on the home.
-        if viewModel.hasTrainingData {
+        if summary.hasTrainingData {
           HistorySummaryCards(
-            totalDays: viewModel.totalDaysTrained,
-            averagePerWeek: viewModel.averageDaysPerWeek
+            totalDays: summary.totalDaysTrained,
+            averagePerWeek: summary.averageDaysPerWeek
           )
           .padding(.horizontal)
         }
@@ -61,8 +62,8 @@ struct HistoryView: View {
         }
 
         // What you train most, all time
-        if !viewModel.muscleFrequency.isEmpty {
-          MuscleFrequencyChart(data: viewModel.muscleFrequency)
+        if !summary.muscleFrequency.isEmpty {
+          MuscleFrequencyChart(data: summary.muscleFrequency)
             .historyCard()
             .padding(.horizontal)
         }

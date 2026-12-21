@@ -35,22 +35,35 @@ final class HistoryViewModel: ObservableObject {
 
     // MARK: - Summary (all-time, independent of the month on screen)
 
-    /// Whether anything was ever logged; the summary and "What you train most" hide until then.
-    var hasTrainingData: Bool {
-        totalDaysTrained > 0
+    /// Computed once per change in the data, not on every body pass: day taps, chevrons and
+    /// the expand animation re-render History without touching the entries.
+    ///
+    /// The cache is keyed on a cheap signature instead of being refreshed from
+    /// `onChange(of: entries)`. Checking a group only mutates an existing model, so the
+    /// `@Query` array stays equal and `onChange` never fires (the side panel froze that way
+    /// before). Building the signature reads every entry's sessions inside the body, which
+    /// keeps SwiftData's observation live, and a changed signature recomputes the summary.
+    var summary: HistorySummary {
+        let key = summarySignature()
+        if let cached = cachedSummary, cached.key == key { return cached.summary }
+        let fresh = HistorySummary(entries: entries, now: now())
+        cachedSummary = (key, fresh)
+        return fresh
     }
 
-    var totalDaysTrained: Int {
-        StatsCalculator.totalDaysTrained(from: entries)
-    }
+    private var cachedSummary: (key: Int, summary: HistorySummary)?
 
-    /// Over the last 8 weeks, current one included.
-    var averageDaysPerWeek: Double {
-        StatsCalculator.averageTrainingDaysPerWeek(from: entries, now: now())
-    }
-
-    var muscleFrequency: [(muscle: String, count: Int)] {
-        StatsCalculator.frequencyByMuscle(from: entries)
+    /// Changes when a session is added or removed, a group is renamed, or the day rolls
+    /// over (the 8-week average depends on today). O(entries + sessions).
+    private func summarySignature() -> Int {
+        var hasher = Hasher()
+        hasher.combine(Date.appCalendar.startOfDay(for: now()))
+        for entry in entries {
+            hasher.combine(entry.name)
+            hasher.combine(entry.sessions.count)
+            hasher.combine(entry.sessions.map(\.date).max())
+        }
+        return hasher.finalize()
     }
 
     // MARK: - Calendar grid (delegates to MonthCalendarCalculator)
@@ -140,4 +153,21 @@ final class HistoryViewModel: ObservableObject {
         f.setLocalizedDateFormatFromTemplate("LLLL")
         return f
     }()
+}
+
+/// What History's summary cards and "What you train most" show, all time.
+struct HistorySummary {
+    let totalDaysTrained: Int
+    /// Over the last 8 weeks, current one included.
+    let averageDaysPerWeek: Double
+    let muscleFrequency: [(muscle: String, count: Int)]
+
+    /// Whether anything was ever logged; the summary and "What you train most" hide until then.
+    var hasTrainingData: Bool { totalDaysTrained > 0 }
+
+    init(entries: [MuscleEntry], now: Date) {
+        totalDaysTrained = StatsCalculator.totalDaysTrained(from: entries)
+        averageDaysPerWeek = StatsCalculator.averageTrainingDaysPerWeek(from: entries, now: now)
+        muscleFrequency = StatsCalculator.frequencyByMuscle(from: entries)
+    }
 }
