@@ -12,19 +12,45 @@ import SwiftData
 final class HistoryViewModel: ObservableObject {
 
     /// The day whose week is highlighted and whose breakdown is shown below the calendar.
-    @Published var selectedDate: Date = Date()
+    @Published var selectedDate: Date
     /// The month currently rendered in the grid (changed by the chevrons).
-    @Published var displayedMonth: Date = Date()
+    @Published var displayedMonth: Date
     /// Calendar starts collapsed to the selected week; tapping the header expands it to the full month.
     @Published var isCalendarExpanded: Bool = false
     @Published var entries: [MuscleEntry]
+    /// Today, injectable so tests and snapshots don't depend on the day they run.
+    private let now: () -> Date
 
-    init(entries: [MuscleEntry]) {
+    init(entries: [MuscleEntry], now: @escaping () -> Date = Date.init) {
         self.entries = entries
+        self.now = now
+        let today = now()
+        selectedDate = today
+        displayedMonth = today
     }
 
-    static func create(with entries: [MuscleEntry]) -> HistoryViewModel {
-        return HistoryViewModel(entries: entries)
+    static func create(with entries: [MuscleEntry], now: @escaping () -> Date = Date.init) -> HistoryViewModel {
+        return HistoryViewModel(entries: entries, now: now)
+    }
+
+    // MARK: - Summary (all-time, independent of the month on screen)
+
+    /// Whether anything was ever logged; the summary and "What you train most" hide until then.
+    var hasTrainingData: Bool {
+        totalDaysTrained > 0
+    }
+
+    var totalDaysTrained: Int {
+        StatsCalculator.totalDaysTrained(from: entries)
+    }
+
+    /// Over the last 8 weeks, current one included.
+    var averageDaysPerWeek: Double {
+        StatsCalculator.averageTrainingDaysPerWeek(from: entries, now: now())
+    }
+
+    var muscleFrequency: [(muscle: String, count: Int)] {
+        StatsCalculator.frequencyByMuscle(from: entries)
     }
 
     // MARK: - Calendar grid (delegates to MonthCalendarCalculator)
@@ -42,7 +68,7 @@ final class HistoryViewModel: ObservableObject {
     }
 
     var weekBreakdown: [DayActivities] {
-        MonthCalendarCalculator.weekBreakdown(forWeekContaining: selectedDate, from: entries, through: Date())
+        MonthCalendarCalculator.weekBreakdown(forWeekContaining: selectedDate, from: entries, through: now())
     }
 
     /// The single Monday-first week shown when the calendar is collapsed.

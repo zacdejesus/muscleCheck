@@ -29,7 +29,7 @@ struct ContentView: View {
   @State private var showingRoutineModal = false
   @State private var showingAddSheet = false
   @State private var showingSettings = false
-  @State private var showingStats = false
+  @State private var showingHistory = false
   @State private var showingProgressPhotos = false
   @State private var workoutToLog: IdentifiableWorkout?
   @State private var showingRoutineScan = false
@@ -93,9 +93,10 @@ struct ContentView: View {
         _viewModel = StateObject(wrappedValue: ContentViewModel(context: context))
     }
     
-  /// Statistics as a second column (iPhone Duo open in landscape); otherwise it's a sheet.
-  private var showsStatsPanel: Bool {
-    ContentViewModel.showsStatsPanel(
+  /// History as a second column (iPhone Duo open in landscape); otherwise it's pushed from
+  /// the toolbar.
+  private var showsHistoryPanel: Bool {
+    ContentViewModel.showsHistoryPanel(
       windowSize: windowSize,
       isRegularWidth: horizontalSizeClass == .regular
     )
@@ -106,11 +107,11 @@ struct ContentView: View {
     HStack(spacing: 0) {
       home
         .frame(maxWidth: .infinity)
-      if showsStatsPanel {
+      if showsHistoryPanel {
         Divider()
           .ignoresSafeArea()
         NavigationStack {
-          StatsView()
+          history
         }
         .frame(maxWidth: .infinity)
       }
@@ -123,10 +124,23 @@ struct ContentView: View {
     } action: { newSize in
       windowSize = newSize
     }
-    // Unfolding with the Stats sheet open would show the same screen twice.
-    .onChange(of: showsStatsPanel) { _, showsPanel in
-      if showsPanel { showingStats = false }
+    // Unfolding with History pushed would show the same screen twice.
+    .onChange(of: showsHistoryPanel) { _, showsPanel in
+      if showsPanel { showingHistory = false }
     }
+  }
+
+  /// Edits to past days go through the home's view model, same as today's.
+  private var history: some View {
+    HistoryView(entries: entries, actions: DayLogActions(
+      logExercise: { ex, input, group, day in viewModel.logExercise(ex, input, in: group, on: day) },
+      logGroup: { group, input, day in viewModel.logGroup(group, input, on: day) },
+      deleteExerciseLog: { ex, group, day in viewModel.deleteExerciseLog(ex, in: group, on: day) },
+      unmarkGroup: { group, day in viewModel.unmarkGroup(group, on: day) },
+      editExercise: { ex, name, metric, icon, group in
+        viewModel.updateExercise(ex, name: name, metric: metric, icon: icon, in: group)
+      }
+    ))
   }
 
   private var home: some View {
@@ -200,22 +214,18 @@ struct ContentView: View {
       .tint(Color.brand)
       .navigationBarTitleDisplayMode(.automatic)
       .toolbar {
-        ToolbarItem(placement: .navigationBarLeading) {
-          // Short label ("Historial"/"History") + smaller font: frees horizontal space so
-          // the trailing icons fit before iOS has to collapse any into the overflow.
-          NavigationLink("navigation_history_button") {
-            HistoryView(entries: entries, actions: DayLogActions(
-              logExercise: { ex, input, group, day in viewModel.logExercise(ex, input, in: group, on: day) },
-              logGroup: { group, input, day in viewModel.logGroup(group, input, on: day) },
-              deleteExerciseLog: { ex, group, day in viewModel.deleteExerciseLog(ex, in: group, on: day) },
-              unmarkGroup: { group, day in viewModel.unmarkGroup(group, on: day) },
-              editExercise: { ex, name, metric, icon, group in
-                viewModel.updateExercise(ex, name: name, metric: metric, icon: icon, in: group)
-              }
-            ))
+        // Hidden while History is already on screen as the second column.
+        if !showsHistoryPanel {
+          ToolbarItem(placement: .navigationBarLeading) {
+            // Short label ("Historial"/"History") + smaller font: frees horizontal space so
+            // the trailing icons fit before iOS has to collapse any into the overflow.
+            // A flag rather than a NavigationLink, so unfolding into two columns can pop it.
+            Button("navigation_history_button") {
+              showingHistory = true
+            }
+            .foregroundColor(Color.brand)
+            .font(.appSubheadline)
           }
-          .foregroundColor(Color.brand)
-          .font(.appSubheadline)
         }
         
         // One toolbar item per action (instead of an HStack crammed into a single
@@ -225,21 +235,13 @@ struct ContentView: View {
         // shows a readable, tappable row — icon-only buttons collapse into a dead menu.
         // Color comes from the NavigationStack's .tint.
         // Order matters: iOS collapses the LAST-declared items into the overflow "···"
-        // first. Declaring Add + Settings first keeps them visible the longest; Stats and
-        // Photos are the ones that fall into the overflow when space runs out.
+        // first. Declaring Settings first keeps it visible the longest; Photos is the one
+        // that falls into the overflow when space runs out.
         ToolbarItemGroup(placement: .navigationBarTrailing) {
           Button {
             showingSettings = true
           } label: {
             Label("settings_title", systemImage: "gearshape")
-          }
-          // Hidden while Statistics is already on screen as the second column.
-          if !showsStatsPanel {
-            Button {
-              showingStats = true
-            } label: {
-              Label("stats_title", systemImage: "chart.bar.xaxis")
-            }
           }
           Button {
             showingProgressPhotos = true
@@ -248,6 +250,9 @@ struct ContentView: View {
           }
         }
 
+      }
+      .navigationDestination(isPresented: $showingHistory) {
+        history
       }
       .onAppear {
         Task {
@@ -291,11 +296,6 @@ struct ContentView: View {
           SettingsView()
             .environmentObject(storeManager)
             .environmentObject(settingsViewModel)
-        }
-      }
-      .sheet(isPresented: $showingStats) {
-        NavigationStack {
-          StatsView()
         }
       }
       .sheet(isPresented: $showingProgressPhotos) {

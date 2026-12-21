@@ -127,4 +127,37 @@ struct HistoryViewModelTests {
         vm.displayedMonth = date(2026, 5, 10)
         #expect(vm.monthTrainedCount == 1)
     }
+
+    // MARK: - Summary
+
+    @Test
+    func testStartsOnTheInjectedToday() {
+        let today = date(2026, 6, 10)
+        let vm = HistoryViewModel(entries: [], now: { today })
+        #expect(vm.selectedDate == today)
+        #expect(vm.displayedMonth == today)
+    }
+
+    @Test
+    func testSummaryIsEmptyWithoutTraining() {
+        let vm = HistoryViewModel(entries: [MuscleEntry(name: "Pecho")], now: { self.date(2026, 6, 10) })
+        #expect(!vm.hasTrainingData)
+        #expect(vm.totalDaysTrained == 0)
+        #expect(vm.muscleFrequency.isEmpty)
+    }
+
+    @Test
+    func testSummaryIsAllTimeAndIgnoresTheDisplayedMonth() {
+        let chest = makeEntry(name: "Pecho", dates: [date(2026, 6, 8), date(2026, 6, 10), date(2026, 1, 5)])
+        let back = makeEntry(name: "Espalda", dates: [date(2026, 6, 10)])
+        let vm = HistoryViewModel(entries: [chest, back], now: { self.date(2026, 6, 14) })
+        vm.displayedMonth = date(2026, 3, 1)
+
+        #expect(vm.hasTrainingData)
+        #expect(vm.totalDaysTrained == 3)
+        // June 8 and 10 fall in the 8-week window; January doesn't.
+        #expect(vm.averageDaysPerWeek == 2.0 / 8.0)
+        #expect(vm.muscleFrequency.map(\.muscle) == ["Pecho", "Espalda"])
+        #expect(vm.muscleFrequency.map(\.count) == [3, 1])
+    }
 }

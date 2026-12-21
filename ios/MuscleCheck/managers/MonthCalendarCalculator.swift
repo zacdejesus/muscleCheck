@@ -132,7 +132,7 @@ struct MonthCalendarCalculator {
     }
 
     /// Count of unique days trained within the month containing `monthAnchor`.
-    /// New vs. Stats (all-time total + 8-week chart) and Streak (current/max) — a per-month figure.
+    /// The all-time summary (total, 8-week average) and the streak are separate; this one is per month.
     /// Uses same-month comparison (not `DateInterval.contains`, which is end-inclusive and
     /// would double-count the 1st of the next month).
     static func trainedDayCount(inMonthOf monthAnchor: Date, from entries: [MuscleEntry]) -> Int {
