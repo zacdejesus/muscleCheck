@@ -7,6 +7,8 @@
 
 import Foundation
 import SwiftData
+import CoreData
+import UIKit
 import HealthKit
 import TipKit
 
@@ -41,9 +43,81 @@ final class ContentViewModel: ObservableObject {
     }
       
       insertDefaultMuscleEntries()
+      importLegacyPhotos()
+      observeRemoteChanges()
       donateWeeklyResetTipIfWeekChanged()
       
       updateCurrentEntries()
+  }
+
+  // MARK: - iCloud sync
+
+  private var remoteChangeObserver: (any NSObjectProtocol)?
+  private var pendingSync: Task<Void, Never>?
+
+  /// Whether merging may delete rows right now. A sheet (day log, exercise editor,
+  /// onboarding…) can hold a group the merge would delete, and SwiftData traps on
+  /// the next read of a deleted model, so the merge waits while anything is presented.
+  var canMergeDuplicates: () -> Bool = { !ContentViewModel.isPresentingModal() }
+
+  static func isPresentingModal() -> Bool {
+    UIApplication.shared.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .flatMap(\.windows)
+      .contains { $0.rootViewController?.presentedViewController != nil }
+  }
+
+  /// Refreshes what the home derives from the store (widget snapshot, streak inputs)
+  /// and folds the duplicates iCloud sync can create (see `DuplicateMerger`). Called
+  /// on every return to the foreground (which includes launch) and after each burst of
+  /// iCloud imports, debounced so a burst is handled once, on the complete data set.
+  /// If a sheet is up, the merge retries a few seconds later instead.
+  func scheduleSyncRefresh(after delay: Duration = .seconds(2)) {
+    pendingSync?.cancel()
+    pendingSync = Task { [weak self] in
+      try? await Task.sleep(for: delay)
+      guard !Task.isCancelled, let self else { return }
+      self.updateCurrentEntries()
+      if self.canMergeDuplicates() {
+        self.mergeSyncDuplicates()
+      } else {
+        self.scheduleSyncRefresh(after: .seconds(5))
+      }
+    }
+  }
+
+  /// A failure is reported and retried on the next trigger; nothing is lost by
+  /// leaving a duplicate in place for a while.
+  func mergeSyncDuplicates() {
+    do {
+      if try DuplicateMerger.mergeDuplicates(in: context).total > 0 {
+        updateCurrentEntries()
+      }
+    } catch {
+      CrashDiagnostics.record(error, operation: "merge_sync_duplicates")
+    }
+  }
+
+  /// Copies pre-iCloud photo files into their records, off the launch path and in
+  /// batches. Each launch only costs one identifier fetch once everything is in.
+  private func importLegacyPhotos() {
+    guard let container = (context as? ModelContext)?.container else { return }
+    Task {
+      do {
+        try await ProgressPhotoManager.importLegacyFiles(into: container)
+      } catch {
+        CrashDiagnostics.record(error, operation: "import_legacy_photos")
+      }
+    }
+  }
+
+  private func observeRemoteChanges() {
+    guard remoteChangeObserver == nil else { return }
+    remoteChangeObserver = NotificationCenter.default.addObserver(
+      forName: .NSPersistentStoreRemoteChange, object: nil, queue: .main
+    ) { [weak self] _ in
+      MainActor.assumeIsolated { self?.scheduleSyncRefresh() }
+    }
   }
     
     init(context: ModelContextProtocol,

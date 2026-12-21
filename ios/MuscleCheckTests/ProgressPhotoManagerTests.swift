@@ -15,6 +15,7 @@ import Testing
 @testable import MuscleCheck
 import Foundation
 import SwiftData
+import UIKit
 
 @MainActor
 struct ProgressPhotoManagerTests {
@@ -25,7 +26,7 @@ struct ProgressPhotoManagerTests {
         let url = URL.temporaryDirectory.appending(path: "mc-tests-\(UUID().uuidString).store")
         let container = try ModelContainer(
             for: MuscleEntry.self, ProgressPhoto.self,
-            configurations: ModelConfiguration(url: url)
+            configurations: ModelConfiguration(url: url, cloudKitDatabase: .none)
         )
         return (ModelContext(container), url)
     }
@@ -78,5 +79,63 @@ struct ProgressPhotoManagerTests {
         let manager = ProgressPhotoManager(context: ctx)
         try manager.deletePhoto(photo)
         #expect(try manager.fetchAllPhotos().isEmpty)
+    }
+
+    @Test
+    func addPhotoStoresTheBytesInTheRecordNotOnDisk() throws {
+        let (ctx, url) = try makeContext()
+        defer { cleanup(url) }
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).image { ctx in
+            UIColor.red.setFill()
+            ctx.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
+        }
+
+        let photo = try ProgressPhotoManager(context: ctx).addPhoto(image: image, note: "n")
+
+        #expect(photo.imageData?.isEmpty == false)
+        #expect(photo.fileName.isEmpty)
+        #expect(photo.loadImage() != nil)
+    }
+
+    @Test
+    func importLegacyFilesCopiesBytesOnceAndSkipsMissingFiles() async throws {
+        let (ctx, url) = try makeContext()
+        defer { cleanup(url) }
+        let dir = URL.temporaryDirectory.appending(path: "legacy-photos-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try Data([0xFF, 0xD8, 0x01]).write(to: dir.appendingPathComponent("a.jpg"))
+
+        let legacy = ProgressPhoto(fileName: "a.jpg")
+        let missing = ProgressPhoto(fileName: "gone.jpg")
+        let current = ProgressPhoto(imageData: Data([9]))
+        [legacy, missing, current].forEach { ctx.insert($0) }
+        try ctx.save()
+        let container = ctx.container
+
+        // Batch size 1 so more than one batch (and save) runs.
+        #expect(try await ProgressPhotoManager.importLegacyFiles(into: container, from: dir, batchSize: 1) == 1)
+        let fresh = ModelContext(container)
+        let byId = Dictionary(uniqueKeysWithValues: try fresh.fetch(FetchDescriptor<ProgressPhoto>()).map { ($0.id, $0) })
+        #expect(byId[legacy.id]?.imageData == Data([0xFF, 0xD8, 0x01]))
+        #expect(byId[missing.id]?.imageData == nil)
+        #expect(byId[current.id]?.imageData == Data([9]))
+        // The file stays as a fallback, and a second run has nothing left to do.
+        #expect(FileManager.default.fileExists(atPath: dir.appendingPathComponent("a.jpg").path))
+        #expect(try await ProgressPhotoManager.importLegacyFiles(into: container, from: dir) == 0)
+    }
+
+    @Test
+    func deletingAPhotoWithoutAFileLeavesThePhotosDirectoryAlone() throws {
+        let (ctx, url) = try makeContext()
+        defer { cleanup(url) }
+        let photo = ProgressPhoto(imageData: Data([1]))
+        ctx.insert(photo)
+        try ctx.save()
+        let dir = ProgressPhotoManager.photosDirectory()
+
+        try ProgressPhotoManager(context: ctx).deletePhoto(photo)
+
+        #expect(FileManager.default.fileExists(atPath: dir.path))
     }
 }

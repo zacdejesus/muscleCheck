@@ -30,7 +30,7 @@ struct CategoryMigrationTests {
             let oldSchema = Schema([MuscleEntry.self, ProgressPhoto.self])
             let container = try ModelContainer(
                 for: oldSchema,
-                configurations: ModelConfiguration(schema: oldSchema, url: url)
+                configurations: ModelConfiguration(schema: oldSchema, url: url, cloudKitDatabase: .none)
             )
             let ctx = ModelContext(container)
             ctx.insert(MuscleEntry(name: "Pecho"))
@@ -41,7 +41,7 @@ struct CategoryMigrationTests {
         let newSchema = Schema([MuscleEntry.self, ProgressPhoto.self, CustomCategory.self])
         let container = try ModelContainer(
             for: newSchema,
-            configurations: ModelConfiguration(schema: newSchema, url: url)
+            configurations: ModelConfiguration(schema: newSchema, url: url, cloudKitDatabase: .none)
         )
         let ctx = ModelContext(container)
 

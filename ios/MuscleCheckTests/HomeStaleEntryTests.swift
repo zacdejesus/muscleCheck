@@ -34,7 +34,7 @@ struct HomeStaleEntryTests {
     private func makeContext() throws -> ModelContext {
         let container = try ModelContainer(
             for: AppSchema.schema,
-            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         )
         return ModelContext(container)
     }
@@ -192,7 +192,7 @@ struct HomeStaleEntryTests {
     func readingAfterDeleteFromAnotherContextSameContainer() async throws {
         let container = try ModelContainer(
             for: AppSchema.schema,
-            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         )
         let contextA = ModelContext(container)
         let entries = try seed(contextA, names: ["Pecho", "Espalda"])
@@ -216,13 +216,13 @@ struct HomeStaleEntryTests {
     func readingAfterDeleteFromAnotherContainerOnDisk() async throws {
         let url = URL.temporaryDirectory.appending(path: "stale-\(UUID().uuidString).store")
         let containerA = try ModelContainer(for: AppSchema.schema,
-                                            configurations: ModelConfiguration(url: url))
+                                            configurations: ModelConfiguration(url: url, cloudKitDatabase: .none))
         let contextA = ModelContext(containerA)
         let entries = try seed(contextA, names: ["Pecho", "Espalda"])
         let stale = try #require(entries.first { $0.name == "Espalda" })
 
         let containerB = try ModelContainer(for: AppSchema.schema,
-                                            configurations: ModelConfiguration(url: url))
+                                            configurations: ModelConfiguration(url: url, cloudKitDatabase: .none))
         let contextB = ModelContext(containerB)
         let victimInB = try #require(
             try contextB.fetch(FetchDescriptor<MuscleEntry>()).first { $0.name == "Espalda" }

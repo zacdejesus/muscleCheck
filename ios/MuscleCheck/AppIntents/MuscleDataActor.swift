@@ -9,21 +9,22 @@ import SwiftData
 @ModelActor
 actor MuscleDataActor {
 
-    // Shares AppSchema with MuscleCheckApp — both open the same default.store, so the
-    // entity sets must match or SwiftData refuses to open it ("could not open default.store").
+    // The SAME container instance as MuscleCheckApp (`AppSchema.sharedContainer`), not
+    // a second one on the same file: one coordinator means one CloudKit mirror, and a
+    // second mirroring coordinator on one store would export the same history twice.
     //
     // Opening it used to `fatalError`: cualquier invocación de Siri o Atajos con un
     // schema que no abre mataba el proceso, y encima antes de que Crashlytics existiera,
     // así que no quedaba ni un evento. Ahora el fallo se guarda y se convierte en un
     // error del intent — Siri dice que no pudo, la app sigue viva y el motivo se reporta.
-    private static let containerResult = Result { try ModelContainer(for: AppSchema.schema) }
 
     /// El actor listo para usar, o un error del intent si el store no abre.
     static func makeActor() throws -> MuscleDataActor {
-        switch containerResult {
-        case .success(let container):
-            return MuscleDataActor(modelContainer: container)
-        case .failure(let error):
+        do {
+            // Never recovers a broken store: an intent may run with the app in the
+            // background, and moving the user's store aside is the foreground app's call.
+            return MuscleDataActor(modelContainer: try AppSchema.sharedContainer(recoveringIncompatibleStore: false))
+        } catch {
             CrashDiagnostics.record(error, operation: "app_intent_container")
             throw error
         }
