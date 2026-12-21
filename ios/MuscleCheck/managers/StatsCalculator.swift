@@ -10,42 +10,6 @@ import Foundation
 /// Stateless struct with pure functions for computing training statistics.
 struct StatsCalculator {
 
-    // MARK: - Weekly Training
-
-    /// Returns the count of unique training days per calendar week for the last `numberOfWeeks` weeks.
-    /// Result is ordered oldest → newest.
-    static func daysTrainedPerWeek(from entries: [MuscleEntry], numberOfWeeks: Int = 8) -> [(weekLabel: String, count: Int)] {
-        let calendar = Date.appCalendar
-        let todayStart = calendar.startOfDay(for: Date())
-        guard let currentWeekStart = todayStart.startOfWeek(using: calendar) else { return [] }
-
-        let formatter = DateFormatter()
-        formatter.dateFormat = "MMM d"
-
-        var results: [(weekLabel: String, count: Int)] = []
-
-        for offset in stride(from: -(numberOfWeeks - 1), through: 0, by: 1) {
-            guard let weekStart = calendar.date(byAdding: .weekOfYear, value: offset, to: currentWeekStart) else { continue }
-            guard let weekEnd = calendar.date(byAdding: .day, value: 6, to: weekStart) else { continue }
-
-            // Collect unique training days that fall within [weekStart, weekEnd]
-            var uniqueDays: Set<String> = []
-            for entry in entries {
-                for session in entry.sessions {
-                    let dayStart = calendar.startOfDay(for: session.date)
-                    if dayStart >= weekStart && dayStart <= weekEnd {
-                        uniqueDays.insert(dayStart.description)
-                    }
-                }
-            }
-
-            let label = formatter.string(from: weekStart)
-            results.append((weekLabel: label, count: uniqueDays.count))
-        }
-
-        return results
-    }
-
     // MARK: - Muscle Frequency
 
     /// Returns total unique training days per muscle, sorted by count descending.
@@ -70,11 +34,23 @@ struct StatsCalculator {
         StreakCalculator.uniqueTrainingDays(from: entries).count
     }
 
-    /// Average unique training days per week over the last `numberOfWeeks` weeks.
-    static func averageTrainingDaysPerWeek(from entries: [MuscleEntry], numberOfWeeks: Int = 8) -> Double {
-        let weekly = daysTrainedPerWeek(from: entries, numberOfWeeks: numberOfWeeks)
-        guard !weekly.isEmpty else { return 0 }
-        let total = weekly.reduce(0) { $0 + $1.count }
-        return Double(total) / Double(weekly.count)
+    /// Average unique training days per week over the last `numberOfWeeks` calendar weeks,
+    /// the current one included (it counts as a full week, so the figure ramps up as it fills).
+    static func averageTrainingDaysPerWeek(
+        from entries: [MuscleEntry],
+        numberOfWeeks: Int = 8,
+        now: Date = Date()
+    ) -> Double {
+        let calendar = Date.appCalendar
+        guard numberOfWeeks > 0,
+              let currentWeekStart = calendar.startOfDay(for: now).startOfWeek(using: calendar),
+              let windowStart = calendar.date(byAdding: .weekOfYear, value: -(numberOfWeeks - 1), to: currentWeekStart),
+              let windowEnd = calendar.date(byAdding: .weekOfYear, value: 1, to: currentWeekStart)
+        else { return 0 }
+
+        let daysInWindow = StreakCalculator.uniqueTrainingDays(from: entries)
+            .filter { $0 >= windowStart && $0 < windowEnd }
+            .count
+        return Double(daysInWindow) / Double(numberOfWeeks)
     }
 }

@@ -18,8 +18,9 @@ struct MuscleFrequencyChart: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("stats_muscle_frequency_title")
+            Text("history_most_trained_title")
                 .font(.appHeadline)
+                .accessibilityAddTraits(.isHeader)
 
             Chart(Array(data.enumerated()), id: \.offset) { _, item in
                 BarMark(

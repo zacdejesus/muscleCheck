@@ -77,39 +77,54 @@ struct StatsCalculatorTests {
         #expect(result.first?.count == 1)
     }
 
-    // MARK: - daysTrainedPerWeek
-
-    @Test
-    func testDaysTrainedPerWeekReturnsCorrectCount() {
-        let weekly = StatsCalculator.daysTrainedPerWeek(from: [], numberOfWeeks: 4)
-        #expect(weekly.count == 4)
-    }
-
-    @Test
-    func testDaysTrainedPerWeekCurrentWeekCount() {
-        let entry = makeEntry(name: "Pecho", daysAgo: [0, 1]) // trained today & yesterday
-        let weekly = StatsCalculator.daysTrainedPerWeek(from: [entry], numberOfWeeks: 4)
-        // Last element is current week
-        let currentWeek = weekly.last
-        #expect(currentWeek != nil)
-        // Should have at least 1 (today is always in current week)
-        #expect((currentWeek?.count ?? 0) >= 1)
-    }
-
     // MARK: - averageTrainingDaysPerWeek
+
+    /// Sunday 2026-03-08, the last day of the week starting Monday 2026-03-02.
+    private let sunday = Date.appCalendar.date(from: DateComponents(year: 2026, month: 3, day: 8, hour: 12))!
+
+    private func makeEntry(name: String, daysBefore now: Date, _ offsets: [Int]) -> MuscleEntry {
+        let entry = MuscleEntry(name: name)
+        for offset in offsets {
+            entry.addSession(Date.appCalendar.date(byAdding: .day, value: -offset, to: now)!)
+        }
+        return entry
+    }
 
     @Test
     func testAverageReturnsZeroForNoEntries() {
-        let avg = StatsCalculator.averageTrainingDaysPerWeek(from: [], numberOfWeeks: 4)
+        let avg = StatsCalculator.averageTrainingDaysPerWeek(from: [], numberOfWeeks: 4, now: sunday)
         #expect(avg == 0.0)
     }
 
     @Test
     func testAverageIsCorrect() {
-        // Train today only → current week has 1 day, others have 0
-        let entry = makeEntry(name: "Pecho", daysAgo: [0])
-        let avg = StatsCalculator.averageTrainingDaysPerWeek(from: [entry], numberOfWeeks: 4)
-        // 1 day / 4 weeks = 0.25
+        // One day this week → 1 day / 4 weeks.
+        let entry = makeEntry(name: "Pecho", daysBefore: sunday, [0])
+        let avg = StatsCalculator.averageTrainingDaysPerWeek(from: [entry], numberOfWeeks: 4, now: sunday)
         #expect(avg == 0.25)
+    }
+
+    @Test
+    func testAverageCountsSharedDaysOnce() {
+        // Chest and back on the same two days are two training days, not four.
+        let chest = makeEntry(name: "Pecho", daysBefore: sunday, [0, 2])
+        let back = makeEntry(name: "Espalda", daysBefore: sunday, [0, 2])
+        let avg = StatsCalculator.averageTrainingDaysPerWeek(from: [chest, back], numberOfWeeks: 2, now: sunday)
+        #expect(avg == 1.0)
+    }
+
+    @Test
+    func testAverageWindowStartsOnTheMondayOfTheOldestWeek() {
+        // 2-week window from a Sunday: Monday 13 days back is in, Sunday 14 days back is out.
+        let entry = makeEntry(name: "Pecho", daysBefore: sunday, [13, 14])
+        let avg = StatsCalculator.averageTrainingDaysPerWeek(from: [entry], numberOfWeeks: 2, now: sunday)
+        #expect(avg == 0.5)
+    }
+
+    @Test
+    func testAverageIgnoresFutureWeeks() {
+        let entry = makeEntry(name: "Pecho", daysBefore: sunday, [-1])
+        let avg = StatsCalculator.averageTrainingDaysPerWeek(from: [entry], numberOfWeeks: 4, now: sunday)
+        #expect(avg == 0.0)
     }
 }

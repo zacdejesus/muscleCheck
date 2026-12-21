@@ -102,20 +102,20 @@ final class ContentViewModel: ObservableObject {
           .map { (category: $0.key, entries: $0.value) }
   }
 
-  /// Narrowest window that still fits the list and Statistics side by side at 50/50.
+  /// Narrowest window that still fits the list and History side by side at 50/50.
   /// iPhone Duo open in landscape is ~950pt wide; open in portrait (~670pt) stays single-column.
-  static let statsPanelMinWidth: CGFloat = 800
+  static let historyPanelMinWidth: CGFloat = 800
 
-  /// Whether the home shows Statistics as a second column beside the list.
+  /// Whether the home shows History as a second column beside the list.
   ///
   /// Only for a wide landscape window — iPhone Duo open like a book, where the fold falls
   /// between the two halves. Keyed off the window's size and size class, never the device
   /// orientation: the inner display ignores the app's portrait lock, and the same rule
   /// holds for a split-screen window or an iPad.
-  static func showsStatsPanel(windowSize: CGSize, isRegularWidth: Bool) -> Bool {
+  static func showsHistoryPanel(windowSize: CGSize, isRegularWidth: Bool) -> Bool {
     isRegularWidth
       && windowSize.width > windowSize.height
-      && windowSize.width >= statsPanelMinWidth
+      && windowSize.width >= historyPanelMinWidth
   }
 
   /// Everything the home DERIVES from the entries but doesn't render: the widget

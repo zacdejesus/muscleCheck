@@ -2,8 +2,9 @@
 //  HistoryAndLogSnapshotTests.swift
 //  MuscleCheckTests
 //
-//  History's week list (every day, empty ones as Rest), the day sheet for editing a past
-//  day, and the session log with its progress line and "Last time" (#69). All dates are
+//  The History screen with its summary cards and "What you train most", History's week
+//  list (every day, empty ones as Rest), the day sheet for editing a past day, and the
+//  session log with its progress line and "Last time" (#69). All dates are
 //  fixed, so these references don't depend on the day they run. See SnapshotSupport.swift
 //  for the recording device.
 //
@@ -22,6 +23,66 @@ struct HistoryAndLogSnapshotTests {
 
     private func day(_ offset: Int) -> Date {
         Date.appCalendar.date(byAdding: .day, value: offset, to: monday)!
+    }
+
+    // MARK: - History screen
+
+    /// Sunday 2026-03-08: the whole week is in the past, so every day is listed.
+    private var sunday: Date { day(6) }
+
+    /// A few weeks of mixed training so every block of the screen has content.
+    private func historyEntries() -> [MuscleEntry] {
+        let chest = MuscleEntry(name: "Chest")
+        let back = MuscleEntry(name: "Back")
+        let legs = MuscleEntry(name: "Legs")
+        let yoga = MuscleEntry(name: "Yoga", category: ActivityCategory.yoga.rawValue, icon: ActivityCategory.yoga.defaultIcon)
+        for offset in [-26, -19, -12, -5, 0, 3] { chest.markTrained(on: day(offset)) }
+        for offset in [-24, -17, -10, 1, 3] { back.markTrained(on: day(offset)) }
+        for offset in [-22, -8, 2] { legs.markTrained(on: day(offset)) }
+        for offset in [-15, 5] { yoga.markTrained(on: day(offset)) }
+        return [chest, back, legs, yoga]
+    }
+
+    /// The whole scroll content in one image: cards, calendar, week and "What you train most".
+    @Test(arguments: [UIUserInterfaceStyle.light, .dark])
+    func historyScreen(style: UIUserInterfaceStyle) {
+        let today = sunday
+        let screen = HistoryView(entries: historyEntries(), now: { today })
+        assertSnapshot(
+            of: AnyView(screen),
+            as: Snapshotting<AnyView, UIImage>.image(
+                precision: Snap.precision,
+                perceptualPrecision: Snap.perceptualPrecision,
+                layout: .fixed(width: Snap.phoneWidth, height: 1_250),
+                traits: Snap.traits(style)
+            ),
+            named: style.name
+        )
+    }
+
+    /// As pushed from the home, with its title. Light only (owns a NavigationStack).
+    @Test
+    func historyScreenWithTitle() {
+        let today = sunday
+        let screen = NavigationStack { HistoryView(entries: historyEntries(), now: { today }) }
+        assertSnapshot(of: AnyView(screen), as: Snap.fullScreen())
+    }
+
+    /// Nothing logged yet: no summary and no "What you train most", just the calendar.
+    @Test
+    func historyScreenEmpty() {
+        let today = sunday
+        let screen = NavigationStack { HistoryView(entries: [MuscleEntry(name: "Chest")], now: { today }) }
+        assertSnapshot(of: AnyView(screen), as: Snap.fullScreen())
+    }
+
+    /// Accessibility text sizes stack the cards so the numbers never truncate.
+    @Test
+    func summaryCardsAtAccessibilitySize() {
+        let cards = HistorySummaryCards(totalDays: 128, averagePerWeek: 2.75)
+            .padding()
+            .environment(\.dynamicTypeSize, .accessibility3)
+        assertSnapshot(of: cards.phoneWidth(), as: Snap.fitting())
     }
 
     // MARK: - History week
