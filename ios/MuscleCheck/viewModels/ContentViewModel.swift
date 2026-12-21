@@ -7,6 +7,7 @@
 
 import Foundation
 import SwiftData
+import CoreData
 import HealthKit
 import TipKit
 
@@ -41,9 +42,62 @@ final class ContentViewModel: ObservableObject {
     }
       
       insertDefaultMuscleEntries()
+      importLegacyPhotos()
+      mergeSyncDuplicates()
+      observeRemoteChanges()
       donateWeeklyResetTipIfWeekChanged()
       
       updateCurrentEntries()
+  }
+
+  // MARK: - iCloud sync
+
+  private var remoteChangeObserver: (any NSObjectProtocol)?
+  private var pendingMerge: Task<Void, Never>?
+
+  /// Folds the duplicates iCloud sync can create (see `DuplicateMerger`). Runs at
+  /// launch, on every return to the foreground and after each import from iCloud.
+  /// A failure is reported and retried on the next trigger; nothing is lost by
+  /// leaving a duplicate in place for a while.
+  func mergeSyncDuplicates() {
+    do {
+      if try DuplicateMerger.mergeDuplicates(in: context).total > 0 {
+        updateCurrentEntries()
+      }
+    } catch {
+      CrashDiagnostics.record(error, operation: "merge_sync_duplicates")
+    }
+  }
+
+  /// One-time copy of pre-iCloud photo files into their records, so they get backed
+  /// up too. Idempotent; a failure retries on the next launch.
+  private func importLegacyPhotos() {
+    do {
+      try ProgressPhotoManager(context: context).importLegacyFiles()
+    } catch {
+      CrashDiagnostics.record(error, operation: "import_legacy_photos")
+    }
+  }
+
+  /// CloudKit imports arrive as remote-change notifications, often in bursts (one
+  /// per batch of records). Waiting for the burst to settle merges once, on the
+  /// complete data set, instead of once per batch.
+  private func observeRemoteChanges() {
+    guard remoteChangeObserver == nil else { return }
+    remoteChangeObserver = NotificationCenter.default.addObserver(
+      forName: .NSPersistentStoreRemoteChange, object: nil, queue: .main
+    ) { [weak self] _ in
+      MainActor.assumeIsolated { self?.scheduleDuplicateMerge() }
+    }
+  }
+
+  private func scheduleDuplicateMerge() {
+    pendingMerge?.cancel()
+    pendingMerge = Task { [weak self] in
+      try? await Task.sleep(for: .seconds(2))
+      guard !Task.isCancelled else { return }
+      self?.mergeSyncDuplicates()
+    }
   }
     
     init(context: ModelContextProtocol,

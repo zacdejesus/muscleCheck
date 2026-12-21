@@ -263,6 +263,7 @@ struct ContentView: View {
       .onChange(of: scenePhase, initial: true) { _, newPhase in
         if newPhase == .active {
           viewModel.markAppOpened()
+          viewModel.mergeSyncDuplicates()
         }
         if newPhase == .background && UserDefaultsManager.shared.notificationsEnabled {
           Task {
