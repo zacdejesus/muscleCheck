@@ -52,7 +52,8 @@ detail (exercises, metrics, values) is optional and never sits on the check's ha
 
 Freemium with "AI Pro" via RevenueCat. Suggested prices: $1.99/mo · $14.99/yr · $29.99 lifetime.
 
-> **What's actually gated today:** only **HealthKit (auto-detection)** and **Progress photos**.
+> **What's actually gated today:** only **HealthKit (auto-detection)**, **Progress photos** and
+> **History PDF export**.
 > **Stats and notifications ship free**, and the paywall (`PlanComparisonView`) says so. To
 > gate anything else, change the feature's view **and** the paywall table **and** this table
 > together.
@@ -64,7 +65,7 @@ Freemium with "AI Pro" via RevenueCat. Suggested prices: $1.99/mo · $14.99/yr �
 | Widget | Imbalance detection *(planned)* |
 | AI coach: suggested day + exercises (unlimited) | Auto-generated weekly plan *(planned)* |
 | Categories + basic presets | Apple Watch app *(deferred)* |
-| Statistics (Swift Charts) | |
+| Statistics (Swift Charts) | History PDF export (picked date range) |
 | Notifications / reminders | |
 
 ## Architecture
