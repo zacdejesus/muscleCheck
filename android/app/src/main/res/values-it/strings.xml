@@ -67,13 +67,8 @@
     <string name="history_calendar_collapse_hint">Riduci alla settimana selezionata</string>
     <string name="previous">Precedente</string>
     <string name="next">Successivo</string>
-    <string name="stats_title">Statistiche</string>
     <string name="stats_total_days">Giorni totali</string>
     <string name="stats_avg_per_week">Media / settimana</string>
-    <string name="stats_weekly_title">Allenamento settimanale</string>
-    <string name="stats_muscle_frequency_title">Frequenza muscolare</string>
-    <string name="stats_no_data_title">Ancora nessun dato</string>
-    <string name="stats_no_data_description">Inizia ad allenarti per vedere le tue statistiche qui.</string>
     <string name="settings_title">Impostazioni</string>
     <string name="settings_section_appearance">Aspetto</string>
     <string name="settings_theme">Tema</string>
@@ -130,8 +125,6 @@
     <string name="paywall_compare_pro">Pro</string>
     <string name="paywall_compare_checklist">Check-list settimanale</string>
     <string name="paywall_compare_ai">Coach IA</string>
-    <string name="paywall_compare_history">Cronologia e calendario</string>
-    <string name="paywall_compare_stats">Statistiche</string>
     <string name="paywall_compare_notifications">Promemoria</string>
     <string name="paywall_compare_photos">Foto dei progressi</string>
     <string name="paywall_yearly">Annuale</string>
@@ -203,4 +196,30 @@
     <string name="coach_another">Suggerisci un altro</string>
     <string name="coach_error">Impossibile generare un suggerimento. Riprova.</string>
     <string name="coach_no_other_option">Nessun\'altra combinazione per oggi.</string>
+
+    <!-- History: summary and PDF export -->
+    <string name="history_most_trained_title">Cosa alleni di più</string>
+    <string name="history_avg_per_week_a11y">Media dei giorni di allenamento a settimana, ultime 8 settimane</string>
+    <string name="paywall_compare_history_stats">Serie, cronologia e statistiche</string>
+    <string name="paywall_compare_pdf_export">Esporta la cronologia in PDF</string>
+    <string name="history_export_button">Esporta PDF</string>
+    <string name="history_export_title">Esporta cronologia</string>
+    <string name="history_export_preset_4_weeks">Ultime 4 settimane</string>
+    <string name="history_export_preset_3_months">Ultimi 3 mesi</string>
+    <string name="history_export_preset_12_months">Ultimi 12 mesi</string>
+    <string name="history_export_preset_all_time">Da sempre</string>
+    <string name="history_export_custom">Intervallo personalizzato…</string>
+    <string name="history_export_create">Crea PDF</string>
+    <string name="history_export_failed">Impossibile creare il PDF. Riprova.</string>
+    <string name="history_export_summary">Giorni di allenamento: %1$d · Settimane: %2$d</string>
+    <string name="report_title">Report di allenamento</string>
+    <string name="report_generated">Generato il %1$s</string>
+    <string name="report_page">Pagina %1$d di %2$d</string>
+    <string name="report_days_trained">Giorni di allenamento</string>
+    <string name="report_weeks">Settimane</string>
+    <string name="report_no_training">Nessuna attività registrata in questo periodo.</string>
+    <string name="report_weekly_title">Settimana per settimana</string>
+    <string name="report_column_week">Settimana del</string>
+    <string name="report_column_days">Giorni</string>
+    <string name="report_column_groups">Allenato</string>
 </resources>

@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.EventBusy
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -33,8 +34,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import android.widget.Toast
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -53,6 +59,8 @@ import com.zadkiel.musclecheck.domain.model.CategoryResolver
 import com.zadkiel.musclecheck.domain.model.SessionFormatting
 import com.zadkiel.musclecheck.domain.model.CustomCategory
 import com.zadkiel.musclecheck.domain.model.WeightUnit
+import com.zadkiel.musclecheck.ui.history.export.HistoryExportSheet
+import com.zadkiel.musclecheck.ui.history.export.shareHistoryPdf
 import com.zadkiel.musclecheck.ui.icons.AppIcons
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -63,9 +71,42 @@ import kotlin.math.roundToInt
 @Composable
 fun HistoryScreen(
     onBack: () -> Unit,
+    onUpgrade: () -> Unit,
     viewModel: HistoryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val shareRequest by viewModel.shareRequest.collectAsStateWithLifecycle()
+    val exportFailed by viewModel.exportFailed.collectAsStateWithLifecycle()
+    var showsExport by rememberSaveable { mutableStateOf(false) }
+    var isExporting by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+
+    // The PDF is written: hand it to the chooser and close the sheet.
+    LaunchedEffect(shareRequest) {
+        val request = shareRequest ?: return@LaunchedEffect
+        context.shareHistoryPdf(request)
+        viewModel.shareHandled()
+        isExporting = false
+        showsExport = false
+    }
+    LaunchedEffect(exportFailed) {
+        if (!exportFailed) return@LaunchedEffect
+        Toast.makeText(context, R.string.history_export_failed, Toast.LENGTH_LONG).show()
+        viewModel.exportErrorShown()
+        isExporting = false
+    }
+
+    if (showsExport) {
+        HistoryExportSheet(
+            entries = state.entries,
+            isWorking = isExporting,
+            onCreate = { from, through ->
+                isExporting = true
+                viewModel.export(from, through)
+            },
+            onDismiss = { showsExport = false },
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -74,6 +115,12 @@ fun HistoryScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.navigate_up))
+                    }
+                },
+                actions = {
+                    // PDF export is Pro; free users get the paywall, like progress photos.
+                    IconButton(onClick = { if (state.isPro) showsExport = true else onUpgrade() }) {
+                        Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.history_export_button))
                     }
                 },
             )
@@ -87,6 +134,16 @@ fun HistoryScreen(
                 .padding(vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
+            // All-time summary. It doesn't follow the calendar: the month's own figure is the
+            // caption right below, next to the grid it describes. The streak lives on the home.
+            if (state.summary.hasTrainingData) {
+                HistorySummaryCards(
+                    totalDays = state.summary.totalDaysTrained,
+                    averagePerWeek = state.summary.averageDaysPerWeek,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
+
             // Month summary caption
             Text(
                 text = pluralStringResource(
@@ -124,6 +181,14 @@ fun HistoryScreen(
                 customCategories = state.customCategories,
                 weightUnit = state.weightUnit,
             )
+
+            // What you train most, all time
+            if (state.summary.muscleFrequency.isNotEmpty()) {
+                MuscleFrequencyChart(
+                    data = state.summary.muscleFrequency,
+                    modifier = Modifier.padding(horizontal = 16.dp).historyCard(),
+                )
+            }
         }
     }
 }

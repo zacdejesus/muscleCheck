@@ -22,6 +22,7 @@ class AnalyticsEventTest {
         AnalyticsEvent.ExerciseAddStarted(AnalyticsEvent.AddSource.FAB),
         AnalyticsEvent.ExerciseAddCompleted("yoga", MetricType.DURATION, fromPreset = true, count = 2),
         AnalyticsEvent.CoachGenerated(CoachEngine.GEMINI, null, latencyMillis = 2_500),
+        AnalyticsEvent.HistoryExported(rangeDays = 28),
     )
 
     private val ga4Name = Regex("^[a-z][a-z0-9_]*$")
@@ -49,6 +50,7 @@ class AnalyticsEventTest {
                 "exercise_add_started",
                 "exercise_add_completed",
                 "coach_generated",
+                "history_exported",
             ),
             allEvents.map { it.name },
         )

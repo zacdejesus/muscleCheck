@@ -51,6 +51,22 @@
                 android:resource="@xml/musclecheck_widget_info" />
         </receiver>
 
+        <!-- Shares exported History PDFs from the cache with the app the user picks. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <!-- Learns which app a History PDF was shared to (fires history_exported). -->
+        <receiver
+            android:name=".ui.history.export.HistoryShareReceiver"
+            android:exported="false" />
+
         <!-- WorkManager on-demand initialization (Hilt worker factory). -->
         <provider
             android:name="androidx.startup.InitializationProvider"

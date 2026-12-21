@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircleOutline
-import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.LocalFireDepartment
@@ -81,7 +80,6 @@ import com.zadkiel.musclecheck.domain.model.MetricType
 @Composable
 fun HomeScreen(
     onOpenHistory: () -> Unit,
-    onOpenStats: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenProgress: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
@@ -119,9 +117,6 @@ fun HomeScreen(
                 actions = {
                     IconButton(onClick = onOpenSettings) {
                         Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title))
-                    }
-                    IconButton(onClick = onOpenStats) {
-                        Icon(Icons.Filled.BarChart, contentDescription = stringResource(R.string.stats_title))
                     }
                     IconButton(onClick = onOpenProgress) {
                         Icon(Icons.Filled.PhotoCamera, contentDescription = stringResource(R.string.progress_photos_title))
