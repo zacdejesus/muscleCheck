@@ -10,12 +10,14 @@ import SwiftData
 
 @Model
 class MuscleEntry: Identifiable, Hashable, Equatable {
-  @Attribute(.unique) var id: UUID
-  var name: String
+  // CloudKit mirroring rules: no unique constraints, and every stored property
+  // optional or defaulted. Uniqueness is restored after sync by `DuplicateMerger`.
+  var id: UUID = UUID()
+  var name: String = ""
     var isChecked: Bool {
         isTrained(inWeekOf: Date())
     }
-  var dateCreated: Date
+  var dateCreated: Date = Date()
   var category: String = ActivityCategory.gym.rawValue
   var icon: String = ActivityCategory.gym.defaultIcon
   var sessions: [WorkoutSession] = []

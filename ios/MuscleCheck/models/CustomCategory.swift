@@ -13,14 +13,16 @@ import SwiftData
 
 @Model
 final class CustomCategory {
-    @Attribute(.unique) var id: String
-    var name: String
-    var icon: String
-    var sortOrder: Int
+    // No `.unique` and every property defaulted: CloudKit mirroring requires both.
+    // Duplicate ids that sync can produce are folded by `DuplicateMerger`.
+    var id: String = ""
+    var name: String = ""
+    var icon: String = ""
+    var sortOrder: Int = 0
     /// Pre-metric flag, kept stored because removing a property is also a schema
     /// change. Still written by the `defaultMetric` setter for coherence; only read
     /// as the migration source in the getter fallback.
-    var tracksWeight: Bool
+    var tracksWeight: Bool = false
     /// Raw `MetricType`. Empty string = category created before metrics existed —
     /// resolved lazily from `tracksWeight` (that fallback IS the migration).
     var defaultMetricRaw: String = ""

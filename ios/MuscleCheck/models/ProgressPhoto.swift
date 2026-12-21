@@ -11,14 +11,24 @@ import UIKit
 
 @Model
 class ProgressPhoto: Identifiable, Hashable, Equatable {
-    @Attribute(.unique) var id: UUID
-    var fileName: String
-    var dateTaken: Date
-    var note: String
+    // CloudKit mirroring rules: no unique constraints, every property optional or
+    // defaulted. Duplicate ids that sync can produce are folded by `DuplicateMerger`.
+    var id: UUID = UUID()
+    /// Legacy: photos taken before iCloud backup were written to
+    /// Documents/ProgressPhotos and only referenced here by name. CloudKit can't see
+    /// those files, so `ProgressPhotoManager.importLegacyFiles()` copies their bytes
+    /// into `imageData`. Empty for photos taken since.
+    var fileName: String = ""
+    var dateTaken: Date = Date()
+    var note: String = ""
+    /// The JPEG bytes. External storage keeps the SQLite file small; CloudKit mirrors
+    /// the blob as an asset, which is what makes photos survive a reinstall.
+    @Attribute(.externalStorage) var imageData: Data?
 
-    init(fileName: String, dateTaken: Date = Date(), note: String = "") {
+    init(fileName: String = "", imageData: Data? = nil, dateTaken: Date = Date(), note: String = "") {
         self.id = UUID()
         self.fileName = fileName
+        self.imageData = imageData
         self.dateTaken = dateTaken
         self.note = note
     }
@@ -31,16 +41,18 @@ class ProgressPhoto: Identifiable, Hashable, Equatable {
         hasher.combine(id)
     }
 
-    /// Full file URL in the app's Documents/ProgressPhotos directory
+    /// Full URL of the legacy file in Documents/ProgressPhotos. Nil for photos stored
+    /// only in `imageData`.
     var fileURL: URL? {
+        guard !fileName.isEmpty else { return nil }
         let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
         return dir?.appendingPathComponent("ProgressPhotos").appendingPathComponent(fileName)
     }
 
-    /// Load the UIImage from disk
+    /// The stored bytes, falling back to the legacy file until it has been imported.
     func loadImage() -> UIImage? {
-        guard let url = fileURL else { return nil }
-        guard let data = try? Data(contentsOf: url) else { return nil }
+        if let imageData { return UIImage(data: imageData) }
+        guard let url = fileURL, let data = try? Data(contentsOf: url) else { return nil }
         return UIImage(data: data)
     }
 }
