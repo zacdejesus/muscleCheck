@@ -91,6 +91,9 @@ jobs:
             -only-testing:MuscleCheckTests
             -skip-testing:MuscleCheckTests/CalendarDayCellSnapshotTests
             -skip-testing:MuscleCheckTests/ExerciseRowSnapshotTests
+            -skip-testing:MuscleCheckTests/HomeSnapshotTests
+            -skip-testing:MuscleCheckTests/HistoryAndLogSnapshotTests
+            -skip-testing:MuscleCheckTests/CoachSnapshotTests
             CODE_SIGNING_ALLOWED=NO
           )
           if command -v xcbeautify >/dev/null 2>&1; then

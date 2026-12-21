@@ -72,6 +72,11 @@ struct HomeStaleEntryTests {
         _ = await makeViewModel(context, entries: entries)
         #expect(ContentViewModel.group(entries).flatMap { $0.entries }.count == 3)
 
+        // `setup` can seed the default groups too, depending on onboarding flags in the
+        // shared UserDefaults that other suites write in parallel. Compare against what
+        // the store holds right before the delete, not a fixed count.
+        let before = try MuscleEntryManager(context: context).fetchAllEntries().map(\.name)
+
         // Exactamente lo que hace el undo del sheet de alta: su propio manager, su save.
         let victim = try #require(entries.first { $0.name == "Espalda" })
         try MuscleEntryManager(context: context).delete(victim)
@@ -81,7 +86,7 @@ struct HomeStaleEntryTests {
         let names = ContentViewModel.group(fresh).flatMap { $0.entries }.map(\.name)
 
         #expect(!names.contains("Espalda"))
-        #expect(names.count == 2)
+        #expect(names.count == before.count - 1)
     }
 
     /// El agrupado es una función pura de lo que se le pasa: no hay estado que se
