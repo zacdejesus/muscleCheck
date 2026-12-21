@@ -176,14 +176,69 @@ final class DuplicateMergerTests {
         #expect(onB.category == "cat-a")
     }
 
+    /// Two devices restored from the same backup both upgrade: each has its own copy of
+    /// the same record (same id, same dateCreated), and after sync both see both. They
+    /// must delete the SAME copy, whatever order their stores return rows in, or each
+    /// deletes a different one and both are gone after sync.
     @Test
-    func photoCopiesCollapseKeepingTheOneWithBytes() throws {
+    func copiesOfOneRecordKeepTheSameSurvivorOnEveryDevice() throws {
+        let created = daysAgo(100)
+        let id = UUID()
+        var survivors: [String] = []
+        for deviceOrder in [false, true] {
+            let ctx = try makeContext()
+            let onA = entry("Chest", created: created, sessionsDaysAgo: [3])
+            let onB = entry("Chest", created: created, sessionsDaysAgo: [1])
+            onA.id = id
+            onB.id = id
+            onA.mergeTiebreak = "tiebreak-A"
+            onB.mergeTiebreak = "tiebreak-B"
+            (deviceOrder ? [onB, onA] : [onA, onB]).forEach { ctx.insert($0) }
+            try ctx.save()
+
+            try DuplicateMerger.mergeDuplicates(in: ctx)
+
+            let left = try ctx.fetch(FetchDescriptor<MuscleEntry>())
+            #expect(left.count == 1)
+            #expect(left.first?.sessions.count == 2)
+            survivors += left.map(\.mergeTiebreak)
+        }
+        #expect(survivors == ["tiebreak-A", "tiebreak-A"])
+    }
+
+    /// Without a tiebreak (a row from before the field, not filled yet) two copies of
+    /// one record can't be ordered the same everywhere, so neither is deleted.
+    @Test
+    func copiesWithoutATiebreakAreLeftAlone() throws {
         let ctx = try makeContext()
-        let withoutBytes = ProgressPhoto(fileName: "legacy.jpg")
-        let withBytes = ProgressPhoto(fileName: "legacy.jpg", imageData: Data([1, 2, 3]))
-        withBytes.id = withoutBytes.id
+        let created = daysAgo(100)
+        let a = entry("Chest", created: created)
+        let b = entry("Chest", created: created)
+        b.id = a.id
+        a.mergeTiebreak = ""
+        b.mergeTiebreak = ""
+        [a, b].forEach { ctx.insert($0) }
+        let category = CustomCategory(id: "cat", name: "Climbing", icon: "x", sortOrder: 8)
+        let categoryCopy = CustomCategory(id: "cat", name: "Climbing", icon: "x", sortOrder: 8)
+        categoryCopy.mergeTiebreak = category.mergeTiebreak
+        [category, categoryCopy].forEach { ctx.insert($0) }
+        try ctx.save()
+
+        #expect(try DuplicateMerger.mergeDuplicates(in: ctx).total == 0)
+        #expect(try ctx.fetch(FetchDescriptor<MuscleEntry>()).count == 2)
+        #expect(try ctx.fetch(FetchDescriptor<CustomCategory>()).count == 2)
+    }
+
+    @Test
+    func photoCopiesCollapseAndTheSurvivorKeepsTheBytes() throws {
+        let ctx = try makeContext()
+        let survivor = ProgressPhoto(fileName: "legacy.jpg")
+        let copy = ProgressPhoto(fileName: "legacy.jpg", imageData: Data([1, 2, 3]))
+        copy.id = survivor.id
+        survivor.mergeTiebreak = "a"
+        copy.mergeTiebreak = "b"
         let unrelated = ProgressPhoto(imageData: Data([4]))
-        [withoutBytes, withBytes, unrelated].forEach { ctx.insert($0) }
+        [survivor, copy, unrelated].forEach { ctx.insert($0) }
         try ctx.save()
 
         let result = try DuplicateMerger.mergeDuplicates(in: ctx)
@@ -191,7 +246,7 @@ final class DuplicateMergerTests {
         #expect(result.photos == 1)
         let photos = try ctx.fetch(FetchDescriptor<ProgressPhoto>())
         #expect(photos.count == 2)
-        #expect(photos.allSatisfy { $0.imageData != nil })
+        #expect(photos.first { $0.id == survivor.id }?.imageData == Data([1, 2, 3]))
     }
 
     @Test

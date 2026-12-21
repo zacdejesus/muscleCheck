@@ -18,6 +18,10 @@ class MuscleEntry: Identifiable, Hashable, Equatable {
         isTrained(inWeekOf: Date())
     }
   var dateCreated: Date = Date()
+  /// Random per row, set when the row is created (or once at launch for rows that
+  /// predate it). Two copies of one record share `id` and `dateCreated`, so this is
+  /// what lets every device pick the same survivor in `DuplicateMerger`.
+  var mergeTiebreak: String = ""
   var category: String = ActivityCategory.gym.rawValue
   var icon: String = ActivityCategory.gym.defaultIcon
   var sessions: [WorkoutSession] = []
@@ -97,6 +101,7 @@ class MuscleEntry: Identifiable, Hashable, Equatable {
        icon: String = ActivityCategory.gym.defaultIcon,
        metric: MetricType? = nil) {
     self.id = UUID()
+    self.mergeTiebreak = UUID().uuidString
 
     let now = Date()
 

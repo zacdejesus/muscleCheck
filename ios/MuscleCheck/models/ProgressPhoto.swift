@@ -21,12 +21,17 @@ class ProgressPhoto: Identifiable, Hashable, Equatable {
     var fileName: String = ""
     var dateTaken: Date = Date()
     var note: String = ""
+    /// Random per row, set when the row is created (or once at launch for rows that
+    /// predate it). Two copies of one record share every other field, so this is
+    /// what lets every device pick the same survivor in `DuplicateMerger`.
+    var mergeTiebreak: String = ""
     /// The JPEG bytes. External storage keeps the SQLite file small; CloudKit mirrors
     /// the blob as an asset, which is what makes photos survive a reinstall.
     @Attribute(.externalStorage) var imageData: Data?
 
     init(fileName: String = "", imageData: Data? = nil, dateTaken: Date = Date(), note: String = "") {
         self.id = UUID()
+        self.mergeTiebreak = UUID().uuidString
         self.fileName = fileName
         self.imageData = imageData
         self.dateTaken = dateTaken

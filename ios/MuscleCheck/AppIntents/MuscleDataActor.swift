@@ -17,14 +17,14 @@ actor MuscleDataActor {
     // schema que no abre mataba el proceso, y encima antes de que Crashlytics existiera,
     // así que no quedaba ni un evento. Ahora el fallo se guarda y se convierte en un
     // error del intent — Siri dice que no pudo, la app sigue viva y el motivo se reporta.
-    private static var containerResult: Result<ModelContainer, any Error> { AppSchema.sharedContainer }
 
     /// El actor listo para usar, o un error del intent si el store no abre.
     static func makeActor() throws -> MuscleDataActor {
-        switch containerResult {
-        case .success(let container):
-            return MuscleDataActor(modelContainer: container)
-        case .failure(let error):
+        do {
+            // Never recovers a broken store: an intent may run with the app in the
+            // background, and moving the user's store aside is the foreground app's call.
+            return MuscleDataActor(modelContainer: try AppSchema.sharedContainer(recoveringIncompatibleStore: false))
+        } catch {
             CrashDiagnostics.record(error, operation: "app_intent_container")
             throw error
         }

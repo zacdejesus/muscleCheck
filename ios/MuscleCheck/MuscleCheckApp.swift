@@ -48,13 +48,13 @@ struct MuscleCheckApp: App {
   }
   
   /// The container factory runs before Firebase exists, so it leaves notes in
-  /// UserDefaults and they are reported here as non-fatals. A wipe is the only signal
-  /// that someone lost local data to a migration; a CloudKit fallback means the store
+  /// UserDefaults and they are reported here as non-fatals. A store moved aside is the
+  /// only signal that someone lost (recoverable) data to a migration; a CloudKit fallback means the store
   /// opened but this launch isn't backing up.
   private func reportStoreFallbacksIfNeeded() {
     let defaults = UserDefaults.standard
     let notes = [
-      (AppSchema.storeWipeReasonKey, 1, "Store wiped on schema mismatch", "store_wipe"),
+      (AppSchema.storeMovedAsideReasonKey, 1, "Store moved aside, could not be opened", "store_wipe"),
       (AppSchema.cloudKitFallbackReasonKey, 2, "CloudKit mirroring unavailable, opened local-only", "store_cloudkit_fallback"),
     ]
     for (key, code, summary, operation) in notes {
@@ -95,9 +95,9 @@ struct MuscleCheckApp: App {
   /// CloudKit mirror and the fallback ladder.
   var sharedModelContainer: ModelContainer = {
     do {
-      return try AppSchema.sharedContainer.get()
+      return try AppSchema.sharedContainer(recoveringIncompatibleStore: true)
     } catch {
-      fatalError("Could not create ModelContainer after wipe: \(error)")
+      fatalError("Could not open the SwiftData store: \(error)")
     }
   }()
 

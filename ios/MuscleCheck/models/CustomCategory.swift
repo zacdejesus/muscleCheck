@@ -19,6 +19,10 @@ final class CustomCategory {
     var name: String = ""
     var icon: String = ""
     var sortOrder: Int = 0
+    /// Random per row, set when the row is created (or once at launch for rows that
+    /// predate it). Two copies of one record share every other field, so this is
+    /// what lets every device pick the same survivor in `DuplicateMerger`.
+    var mergeTiebreak: String = ""
     /// Pre-metric flag, kept stored because removing a property is also a schema
     /// change. Still written by the `defaultMetric` setter for coherence; only read
     /// as the migration source in the getter fallback.
@@ -39,6 +43,7 @@ final class CustomCategory {
 
     init(id: String, name: String, icon: String, sortOrder: Int, defaultMetric: MetricType = .none) {
         self.id = id
+        self.mergeTiebreak = UUID().uuidString
         self.name = name
         self.icon = icon
         self.sortOrder = sortOrder

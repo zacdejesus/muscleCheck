@@ -19,8 +19,12 @@
 //
 //  It is deterministic, so two devices running it on the same data delete the same
 //  records and keep the same survivor (the oldest), and their results converge
-//  through sync instead of ping-ponging. It is idempotent, and it never drops a session:
-//  the loser's sessions and exercises are merged into the survivor before it is deleted.
+//  through sync instead of ping-ponging. Copies of ONE record (same `id`) share every
+//  other field, so they are ordered by `mergeTiebreak`, a random value each row gets
+//  when created; when that still ties or is missing, the copy is left alone rather
+//  than risk each device deleting a different one (and both copies being lost).
+//  It is idempotent, and it never drops a session: the loser's sessions and exercises
+//  are merged into the survivor before it is deleted.
 //
 
 import Foundation
@@ -50,9 +54,10 @@ enum DuplicateMerger {
     // MARK: - Groups
 
     private static func mergeEntries(in context: ModelContextProtocol) throws -> Int {
-        // Oldest first, ties broken by id: the same survivor on every device.
+        // Oldest first, then id, then the per-row tiebreak: the same survivor on
+        // every device.
         let entries = try context.fetch(FetchDescriptor<MuscleEntry>()).sorted {
-            ($0.dateCreated, $0.id.uuidString) < ($1.dateCreated, $1.id.uuidString)
+            ($0.dateCreated, $0.id.uuidString, $0.mergeTiebreak) < ($1.dateCreated, $1.id.uuidString, $1.mergeTiebreak)
         }
         var survivorById: [UUID: MuscleEntry] = [:]
         var survivorByName: [String: MuscleEntry] = [:]
@@ -65,6 +70,7 @@ enum DuplicateMerger {
                 survivorByName[name] = entry
                 continue
             }
+            guard canOrder(entry.id == survivor.id, entry.mergeTiebreak, survivor.mergeTiebreak) else { continue }
             absorb(entry, into: survivor)
             // The loser's keys keep pointing at the survivor, so a third copy that
             // matches only the loser (by id or name) still lands in the same place.
@@ -121,8 +127,10 @@ enum DuplicateMerger {
     // MARK: - Custom categories
 
     private static func mergeCategories(in context: ModelContextProtocol) throws -> Int {
+        // By id, then tiebreak. Not by sortOrder or name: those can be edited, and a
+        // survivor that changes with an edit isn't the same on every device.
         let categories = try context.fetch(FetchDescriptor<CustomCategory>()).sorted {
-            ($0.sortOrder, $0.id, $0.name) < ($1.sortOrder, $1.id, $1.name)
+            ($0.id, $0.mergeTiebreak) < ($1.id, $1.mergeTiebreak)
         }
         var survivorById: [String: CustomCategory] = [:]
         var survivorByName: [String: CustomCategory] = [:]
@@ -136,6 +144,7 @@ enum DuplicateMerger {
                 survivorByName[name] = category
                 continue
             }
+            guard canOrder(category.id == survivor.id, category.mergeTiebreak, survivor.mergeTiebreak) else { continue }
             if category.id != survivor.id { movedIds[category.id] = survivor.id }
             survivorById[category.id] = survivor
             survivorByName[name] = survivor
@@ -154,17 +163,30 @@ enum DuplicateMerger {
     // MARK: - Photos
 
     private static func mergePhotos(in context: ModelContextProtocol) throws -> Int {
-        // Prefer the copy that already carries its bytes.
-        let photos = try context.fetch(FetchDescriptor<ProgressPhoto>()).sorted {
-            ($0.imageData == nil ? 1 : 0, $0.fileName) < ($1.imageData == nil ? 1 : 0, $1.fileName)
-        }
-        var seen = Set<UUID>()
+        // Group by id first: reading `imageData` faults the external blob from disk,
+        // so only copies that actually collide get their bytes touched.
+        let groups = Dictionary(grouping: try context.fetch(FetchDescriptor<ProgressPhoto>()), by: \.id)
         var merged = 0
-        for photo in photos where !seen.insert(photo.id).inserted {
-            // Only the record goes: a legacy file can be shared by both copies.
-            context.delete(photo)
-            merged += 1
+        for copies in groups.values where copies.count > 1 {
+            let sorted = copies.sorted { $0.mergeTiebreak < $1.mergeTiebreak }
+            let survivor = sorted[0]
+            for copy in sorted.dropFirst() {
+                guard canOrder(true, copy.mergeTiebreak, survivor.mergeTiebreak) else { continue }
+                if survivor.imageData == nil, let bytes = copy.imageData { survivor.imageData = bytes }
+                // Only the record goes: a legacy file can be shared by both copies.
+                context.delete(copy)
+                merged += 1
+            }
         }
         return merged
+    }
+
+    // MARK: - Ordering
+
+    /// Copies of one record can only be ordered the same way on every device if both
+    /// carry a tiebreak and the tiebreaks differ. Different records (matched by name)
+    /// are already ordered by their ids.
+    private static func canOrder(_ sameRecord: Bool, _ lhs: String, _ rhs: String) -> Bool {
+        !sameRecord || (!lhs.isEmpty && !rhs.isEmpty && lhs != rhs)
     }
 }

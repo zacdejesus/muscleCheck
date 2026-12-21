@@ -4,13 +4,14 @@
 //
 //  Turning on iCloud backup changed the models (no `.unique`, every property
 //  defaulted, photo bytes in the store). Users on 2.3.0 have a store in the OLD shape,
-//  and if it doesn't open the container factory deletes it. These tests build a real
+//  and if it doesn't open the container factory moves it aside. These tests build a real
 //  on-disk store with the pre-iCloud models, then open it through the same factory the
 //  app uses, and check the data is still there and nothing was wiped.
 //
 
 import Testing
 import SwiftData
+import CoreData
 import Foundation
 @testable import MuscleCheck
 
@@ -80,6 +81,15 @@ enum PreICloudSchema {
     }
 }
 
+/// A store no inferred migration can open: `name` changes type.
+enum IncompatibleSchema {
+    @Model
+    final class MuscleEntry {
+        var name: Int = 0
+        init() {}
+    }
+}
+
 @MainActor
 struct ICloudStoreMigrationTests {
 
@@ -138,7 +148,7 @@ struct ICloudStoreMigrationTests {
         let ctx = ModelContext(container)
 
         // 3. Nothing was wiped, and no fallback was needed.
-        #expect(defaults.string(forKey: AppSchema.storeWipeReasonKey) == nil)
+        #expect(defaults.string(forKey: AppSchema.storeMovedAsideReasonKey) == nil)
         #expect(defaults.string(forKey: AppSchema.cloudKitFallbackReasonKey) == nil)
 
         // 4. Every field survived.
@@ -163,24 +173,100 @@ struct ICloudStoreMigrationTests {
         #expect(category.id == categoryId)
         #expect(category.defaultMetric == .strength)
 
-        // 5. The migrated store takes writes, including the new photo column.
+        // 5. Pre-iCloud rows have no merge tiebreak until the one-time fill gives each
+        //    its own.
+        #expect(legs.mergeTiebreak.isEmpty)
+        #expect(try AppSchema.fillMergeTiebreaks(in: ctx) == 4)
+        let tiebreaks = entries.map(\.mergeTiebreak) + [photo.mergeTiebreak, category.mergeTiebreak]
+        #expect(Set(tiebreaks).count == 4)
+        #expect(!tiebreaks.contains(""))
+        #expect(try AppSchema.fillMergeTiebreaks(in: ctx) == 0)
+
+        // 6. The migrated store takes writes, including the new photo column.
         photo.imageData = Data([0xFF, 0xD8])
         ctx.insert(MuscleEntry(name: "Back"))
         try ctx.save()
         #expect(try ctx.fetch(FetchDescriptor<MuscleEntry>()).count == 3)
     }
 
+    private func companions(of url: URL) throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: url.deletingLastPathComponent().path)
+            .filter { $0.hasPrefix(url.lastPathComponent) }
+    }
+
     @Test
-    func unopenableStoreIsWipedAndReported() throws {
+    func corruptStoreIsMovedAsideNotDeleted() throws {
         let url = tempStore()
-        defer { cleanup(url) }
+        defer { cleanup(url); try? companions(of: url).forEach {
+            try FileManager.default.removeItem(at: url.deletingLastPathComponent().appending(path: $0))
+        } }
         try Data("not a sqlite file".utf8).write(to: url)
 
         let defaults = isolatedDefaults()
-        let container = try AppSchema.openContainer(url: url, cloudKitDatabase: .none, defaults: defaults)
+        let container = try AppSchema.openContainer(url: url, cloudKitDatabase: .none,
+                                                    movesIncompatibleStoreAside: true, defaults: defaults)
 
-        #expect(defaults.string(forKey: AppSchema.storeWipeReasonKey) != nil)
+        #expect(defaults.string(forKey: AppSchema.storeMovedAsideReasonKey)?.contains(".broken-") == true)
         #expect(try ModelContext(container).fetch(FetchDescriptor<MuscleEntry>()).isEmpty)
+        let broken = try #require(try companions(of: url).first { $0.contains(".broken-") })
+        let kept = try Data(contentsOf: url.deletingLastPathComponent().appending(path: broken))
+        #expect(kept == Data("not a sqlite file".utf8))
+    }
+
+    @Test
+    func incompatibleStoreIsMovedAsideOnlyWhenTheCallerAllowsIt() throws {
+        let url = tempStore()
+        defer { cleanup(url); try? companions(of: url).forEach {
+            try FileManager.default.removeItem(at: url.deletingLastPathComponent().appending(path: $0))
+        } }
+        do {
+            let schema = Schema([IncompatibleSchema.MuscleEntry.self])
+            let container = try ModelContainer(
+                for: schema, configurations: ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none))
+            let ctx = ModelContext(container)
+            ctx.insert(IncompatibleSchema.MuscleEntry())
+            try ctx.save()
+        }
+
+        // The App Intents path: throws, store untouched.
+        let defaults = isolatedDefaults()
+        var openError: (any Error)?
+        do {
+            _ = try AppSchema.openContainer(url: url, cloudKitDatabase: .none, defaults: defaults)
+        } catch {
+            openError = error
+        }
+        let error = try #require(openError)
+        #expect(try companions(of: url).allSatisfy { !$0.contains(".broken-") })
+        #expect(defaults.string(forKey: AppSchema.storeMovedAsideReasonKey) == nil)
+
+        // Recovery depends on reading Core Data's code out of SwiftData's error. If an
+        // SDK update breaks that, this fails instead of the app quietly never recovering.
+        #expect(AppSchema.underlyingCocoaCode(of: error) == NSMigrationMissingMappingModelError)
+        #expect(AppSchema.storeCanNeverOpen(at: url, openError: error))
+
+        // The foreground app: moved aside, fresh store.
+        let container = try AppSchema.openContainer(url: url, cloudKitDatabase: .none,
+                                                    movesIncompatibleStoreAside: true, defaults: defaults)
+        #expect(try ModelContext(container).fetch(FetchDescriptor<MuscleEntry>()).isEmpty)
+        #expect(try companions(of: url).contains { $0.hasPrefix(url.lastPathComponent + ".broken-") })
+    }
+
+    /// An error that isn't about the model (here: the parent "directory" is a file)
+    /// may be transient, so it is thrown and nothing is moved.
+    @Test
+    func otherOpenErrorsAreThrownNotRecovered() throws {
+        let parent = URL.temporaryDirectory.appending(path: "not-a-dir-\(UUID().uuidString)")
+        try Data("x".utf8).write(to: parent)
+        defer { try? FileManager.default.removeItem(at: parent) }
+        let defaults = isolatedDefaults()
+
+        #expect(throws: (any Error).self) {
+            try AppSchema.openContainer(url: parent.appending(path: "s.store"), cloudKitDatabase: .none,
+                                        movesIncompatibleStoreAside: true, defaults: defaults)
+        }
+        #expect(defaults.string(forKey: AppSchema.storeMovedAsideReasonKey) == nil)
+        #expect(try Data(contentsOf: parent) == Data("x".utf8))
     }
 
     /// CloudKit refuses to mirror a model with unique constraints, required values
