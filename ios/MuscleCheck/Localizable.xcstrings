@@ -2705,7 +2705,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce que vous entraînez le plus"
+            "value" : "Ce que tu entraînes le plus"
           }
         },
         "it" : {
@@ -7427,7 +7427,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Días Totales"
+            "value" : "Días totales"
           }
         },
         "fr" : {
