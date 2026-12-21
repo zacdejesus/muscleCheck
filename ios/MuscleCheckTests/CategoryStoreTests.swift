@@ -17,7 +17,7 @@ struct CategoryStoreTests {
     private func makeStore() throws -> CategoryStore {
         let container = try ModelContainer(
             for: CustomCategory.self,
-            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         )
         return CategoryStore(context: ModelContext(container))
     }

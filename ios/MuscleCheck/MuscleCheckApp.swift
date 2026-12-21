@@ -36,7 +36,7 @@ struct MuscleCheckApp: App {
     // Ahora sí hay SDK: si el arranque anterior tuvo que borrar el store por un schema
     // que no abría, se reporta como non-fatal. Es la única señal de que alguien perdió
     // sus datos por una migración.
-    reportStoreWipeIfNeeded()
+    reportStoreFallbacksIfNeeded()
     StoreManager.shared.configure()
     MuscleCheckShortcuts.updateAppShortcutParameters()
 
@@ -47,19 +47,25 @@ struct MuscleCheckApp: App {
     }
   }
   
-  /// Key donde el inicializador del contenedor deja constancia del wipe.
-  fileprivate static let storeWipeReasonKey = "lastStoreWipeReason"
-
-  private func reportStoreWipeIfNeeded() {
+  /// The container factory runs before Firebase exists, so it leaves notes in
+  /// UserDefaults and they are reported here as non-fatals. A wipe is the only signal
+  /// that someone lost local data to a migration; a CloudKit fallback means the store
+  /// opened but this launch isn't backing up.
+  private func reportStoreFallbacksIfNeeded() {
     let defaults = UserDefaults.standard
-    guard let reason = defaults.string(forKey: Self.storeWipeReasonKey) else { return }
-    defaults.removeObject(forKey: Self.storeWipeReasonKey)
-
-    CrashDiagnostics.record(
-      NSError(domain: "MuscleCheckStore", code: 1,
-              userInfo: [NSLocalizedDescriptionKey: "Store wiped on schema mismatch: \(reason)"]),
-      operation: "store_wipe"
-    )
+    let notes = [
+      (AppSchema.storeWipeReasonKey, 1, "Store wiped on schema mismatch", "store_wipe"),
+      (AppSchema.cloudKitFallbackReasonKey, 2, "CloudKit mirroring unavailable, opened local-only", "store_cloudkit_fallback"),
+    ]
+    for (key, code, summary, operation) in notes {
+      guard let reason = defaults.string(forKey: key) else { continue }
+      defaults.removeObject(forKey: key)
+      CrashDiagnostics.record(
+        NSError(domain: "MuscleCheckStore", code: code,
+                userInfo: [NSLocalizedDescriptionKey: "\(summary): \(reason)"]),
+        operation: operation
+      )
+    }
   }
 
   private func setNavalBarAppearance() {
@@ -85,37 +91,16 @@ struct MuscleCheckApp: App {
     UINavigationBar.appearance().tintColor = UIColor(Color.brand)
   }
   
+  /// Shared with the App Intents actor; see `AppSchema.openContainer` for the
+  /// CloudKit mirror and the fallback ladder.
   var sharedModelContainer: ModelContainer = {
-    let schema = AppSchema.schema
-    let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
-
     do {
-      return try ModelContainer(for: schema, configurations: [modelConfiguration])
+      return try AppSchema.sharedContainer.get()
     } catch {
-      // 2.1.0 migrated MuscleEntry.activityDates → sessions[]; SwiftData can't
-      // auto-migrate this shape, so on schema mismatch we wipe the local store
-      // and start fresh rather than crash. ProgressPhoto files on disk are
-      // unaffected (only the DB rows are dropped — the orphaned images stay).
-      // Se anota en UserDefaults en vez de reportarse acá: este closure es el
-      // inicializador de una propiedad almacenada, y esos corren ANTES del cuerpo de
-      // `init()`, o sea antes de `FirebaseApp.configure()`. Reportar en este punto sería
-      // hablarle a un SDK que todavía no existe, que es como esta pérdida de datos venía
-      // siendo invisible: el usuario se quedaba sin historial y no llegaba ni un evento.
-      UserDefaults.standard.set("\(error)", forKey: Self.storeWipeReasonKey)
-
-      let support = URL.applicationSupportDirectory
-      for suffix in ["default.store", "default.store-wal", "default.store-shm"] {
-        try? FileManager.default.removeItem(at: support.appending(path: suffix))
-      }
-      do {
-        return try ModelContainer(for: schema, configurations: [modelConfiguration])
-      } catch {
-        UserDefaults.standard.set("second attempt failed: \(error)", forKey: Self.storeWipeReasonKey)
-        fatalError("Could not create ModelContainer after wipe: \(error)")
-      }
+      fatalError("Could not create ModelContainer after wipe: \(error)")
     }
   }()
-  
+
   var body: some Scene {
     WindowGroup {
         ContentView(context: sharedModelContainer.mainContext)

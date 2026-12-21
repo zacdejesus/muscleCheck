@@ -19,7 +19,7 @@ struct MuscleDataActorTests {
     private func makeContainer(_ entries: [(name: String, daysAgo: [Int])]) throws -> ModelContainer {
         let container = try ModelContainer(
             for: MuscleEntry.self,
-            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         )
         let ctx = container.mainContext
         let cal = Date.appCalendar

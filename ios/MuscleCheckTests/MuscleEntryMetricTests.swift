@@ -132,7 +132,7 @@ struct MuscleEntryMetricTests {
     func addEntryWithoutMetricFollowsCustomCategoryDefault() throws {
         let container = try ModelContainer(
             for: MuscleEntry.self, CustomCategory.self,
-            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         )
         let context = ModelContext(container)
         let custom = CustomCategory(id: "CUSTOM-S", name: "Pesas caseras", icon: "dumbbell.fill", sortOrder: 9, defaultMetric: .strength)
@@ -151,7 +151,7 @@ struct MuscleEntryMetricTests {
     func addEntryRejectsCaseInsensitiveDuplicate() throws {
         let container = try ModelContainer(
             for: MuscleEntry.self, CustomCategory.self,
-            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         )
         let manager = MuscleEntryManager(context: ModelContext(container))
         try manager.addEntry(name: "Chest")
@@ -170,7 +170,7 @@ struct MuscleEntryMetricTests {
     func backfillPersistsDerivedMetricIncludingCustomCategories() throws {
         let container = try ModelContainer(
             for: MuscleEntry.self, CustomCategory.self,
-            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         )
         let context = ModelContext(container)
 
