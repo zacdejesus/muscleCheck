@@ -57,8 +57,15 @@ class RoutineCoach(
         _state.update { it.copy(isGenerating = true, failed = false) }
         val start = TimeSource.Monotonic.markNow()
         try {
-            val suggestion = suggester.suggest(eligible, language)
-            analytics.track(AnalyticsEvent.CoachGenerated(start.elapsedNow().inWholeMilliseconds))
+            val result = suggester.suggest(eligible, language)
+            val suggestion = result.suggestion
+            analytics.track(
+                AnalyticsEvent.CoachGenerated(
+                    engine = result.engine,
+                    fallbackReason = result.fallbackReason,
+                    latencyMillis = start.elapsedNow().inWholeMilliseconds,
+                ),
+            )
             lastSuggestedGroups = suggestion.blocks.map { it.groupName }.toSet()
             _state.update { it.copy(suggestion = suggestion, isGenerating = false) }
         } catch (e: CancellationException) {

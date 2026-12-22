@@ -42,18 +42,58 @@ data class CoachAnswer(
 /** The model answered, but not with a full day of two valid groups. */
 class InvalidCoachAnswerException(message: String) : Exception(message)
 
-/**
- * What the coach view model needs from the model layer. The real implementation calls
- * Gemini through Firebase AI Logic; tests inject a fake. Equivalent of the iOS
- * `RoutineSuggesting` protocol, minus the on-device parts Android doesn't have yet.
- */
-interface RoutineSuggester {
+/** Which model wrote a suggestion. [id] is the analytics value. */
+enum class CoachEngine(val id: String) {
+    GEMINI("gemini"),
+    ON_DEVICE("on_device"),
+}
+
+/** Why the cloud model didn't answer. Same values as the iOS `CoachFallbackReason`. */
+enum class CoachFallbackReason(val id: String) {
+    UNAVAILABLE("unavailable"),
+    QUOTA("quota"),
+    NETWORK("network"),
+    SERVICE("service"),
+    TIMEOUT("timeout"),
+    INVALID("invalid"),
+    REJECTED("rejected"),
+    OTHER("other"),
+}
+
+data class CoachResult(
+    val suggestion: RoutineSuggestion,
+    val engine: CoachEngine,
+    /** Set only when the on-device model answered. */
+    val fallbackReason: CoachFallbackReason? = null,
+)
+
+/** One model that can write a suggestion. */
+interface CoachModel {
     /**
      * One suggested day from the already-eligible gym groups, written in [language]
-     * ("es", "en", "fr" or "it"). Throws on network, App Check, quota or an answer that
+     * ("es", "en", "fr" or "it"). Throws when the model can't answer, or when the answer
      * fails the checks ([InvalidCoachAnswerException]).
      */
     suspend fun suggest(eligible: List<MuscleEntry>, language: String): RoutineSuggestion
+}
+
+/** A model that lives on the phone, so it may be missing or still to be downloaded. */
+interface OnDeviceCoachModel : CoachModel {
+    /** Whether it can answer right now. Never throws because the device lacks a model. */
+    suspend fun isReady(): Boolean
+
+    /** Gets the model onto the phone when the device supports it. Best effort. */
+    suspend fun prepare()
+}
+
+/**
+ * What the coach view model needs from the model layer, equivalent of the iOS
+ * `RoutineSuggesting` protocol. [CloudFirstRoutineSuggester] is the real one.
+ */
+interface RoutineSuggester {
+    suspend fun suggest(eligible: List<MuscleEntry>, language: String): CoachResult
+
+    suspend fun prepare() {}
 }
 
 /**

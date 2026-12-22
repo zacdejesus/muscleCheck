@@ -1,5 +1,6 @@
 package com.zadkiel.musclecheck.analytics
 
+import com.zadkiel.musclecheck.domain.coach.CoachEngine
 import com.zadkiel.musclecheck.domain.model.MetricType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -20,7 +21,7 @@ class AnalyticsEventTest {
         AnalyticsEvent.ActivityChecked("gym", MetricType.STRENGTH, secondsSinceOpen = 3),
         AnalyticsEvent.ExerciseAddStarted(AnalyticsEvent.AddSource.FAB),
         AnalyticsEvent.ExerciseAddCompleted("yoga", MetricType.DURATION, fromPreset = true, count = 2),
-        AnalyticsEvent.CoachGenerated(latencyMillis = 2_500),
+        AnalyticsEvent.CoachGenerated(CoachEngine.GEMINI, null, latencyMillis = 2_500),
     )
 
     private val ga4Name = Regex("^[a-z][a-z0-9_]*$")

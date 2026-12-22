@@ -1,5 +1,7 @@
 package com.zadkiel.musclecheck.analytics
 
+import com.zadkiel.musclecheck.domain.coach.CoachEngine
+import com.zadkiel.musclecheck.domain.coach.CoachFallbackReason
 import com.zadkiel.musclecheck.domain.model.ActivityCategory
 import com.zadkiel.musclecheck.domain.model.MetricType
 
@@ -85,22 +87,22 @@ sealed interface AnalyticsEvent {
     }
 
     /**
-     * The coach produced a suggestion (first or "Suggest another"). Same event as iOS, with
-     * its own `engine` value: Android answers on Gemini, so there is no on-device fallback
-     * and no `fallback_reason`. `pictogram_coverage` isn't sent: Android has no exercise
-     * pictograms, and a constant "0" would drag down the iOS numbers.
+     * The coach produced a suggestion (first or "Suggest another"). Same event as iOS;
+     * `fallback_reason` goes only with `engine=on_device`. `pictogram_coverage` isn't sent:
+     * Android has no exercise pictograms, and a constant "0" would drag down the iOS numbers.
      */
-    data class CoachGenerated(val latencyMillis: Long) : AnalyticsEvent {
+    data class CoachGenerated(
+        val engine: CoachEngine,
+        val fallbackReason: CoachFallbackReason?,
+        val latencyMillis: Long,
+    ) : AnalyticsEvent {
         override val name = "coach_generated"
         override val parameters: Map<String, Any>
-            get() = mapOf(
-                "engine" to ENGINE_GEMINI,
-                "latency_bucket" to latencyBucket(latencyMillis),
-            )
-
-        companion object {
-            const val ENGINE_GEMINI = "gemini"
-        }
+            get() = buildMap {
+                put("engine", engine.id)
+                fallbackReason?.let { put("fallback_reason", it.id) }
+                put("latency_bucket", latencyBucket(latencyMillis))
+            }
     }
 
     companion object {

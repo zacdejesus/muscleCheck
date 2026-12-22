@@ -20,7 +20,7 @@ import javax.inject.Inject
 @HiltViewModel
 class CoachViewModel @Inject constructor(
     private val repository: MuscleRepository,
-    suggester: RoutineSuggester,
+    private val suggester: RoutineSuggester,
     analytics: AnalyticsTracker,
 ) : ViewModel() {
 
@@ -28,9 +28,14 @@ class CoachViewModel @Inject constructor(
     val state: StateFlow<CoachUiState> = coach.state
 
     private var job: Job? = null
+    private var prepareJob: Job? = null
 
-    /** Opening the sheet generates only when there is nothing to show yet. */
+    /**
+     * Opening the sheet generates only when there is nothing to show yet, and gets the
+     * on-device model ready for the next time the cloud fails.
+     */
     fun open(language: String) {
+        if (prepareJob == null) prepareJob = viewModelScope.launch { suggester.prepare() }
         if (state.value.suggestion == null) generate(language, regenerate = false)
     }
 

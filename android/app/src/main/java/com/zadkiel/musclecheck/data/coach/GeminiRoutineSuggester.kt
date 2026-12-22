@@ -11,9 +11,9 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
 import com.google.firebase.remoteconfig.remoteConfigSettings
 import com.zadkiel.musclecheck.domain.coach.CoachHistory
+import com.zadkiel.musclecheck.domain.coach.CoachModel
 import com.zadkiel.musclecheck.domain.coach.CoachPrompts
 import com.zadkiel.musclecheck.domain.coach.InvalidCoachAnswerException
-import com.zadkiel.musclecheck.domain.coach.RoutineSuggester
 import com.zadkiel.musclecheck.domain.coach.RoutineSuggestion
 import com.zadkiel.musclecheck.domain.coach.resolve
 import com.zadkiel.musclecheck.domain.model.MuscleEntry
@@ -23,7 +23,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * The coach on Gemini, through Firebase AI Logic on the Vertex AI (Agent Platform) backend.
+ * The coach's cloud model: Gemini, through Firebase AI Logic on the Vertex AI (Agent Platform) backend.
  *
  * - No API key in the app: the Firebase proxy signs the call. Every request carries an App
  *   Check token (Play Integrity in release, the debug provider in debug builds; see
@@ -34,7 +34,7 @@ import javax.inject.Singleton
  *   release; [DEFAULT_MODEL] covers the first launch and a failed fetch.
  */
 @Singleton
-class GeminiRoutineSuggester @Inject constructor() : RoutineSuggester {
+class GeminiRoutineSuggester @Inject constructor() : CoachModel {
 
     private val remoteConfig: FirebaseRemoteConfig by lazy {
         FirebaseRemoteConfig.getInstance().apply {

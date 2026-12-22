@@ -119,6 +119,7 @@ dependencies {
     implementation(libs.firebase.analytics)
     implementation(libs.firebase.crashlytics)
     implementation(libs.firebase.ai)
+    implementation(libs.mlkit.genai.prompt)
     implementation(libs.firebase.auth)
     implementation(libs.firebase.config)
     implementation(libs.firebase.appcheck.playintegrity)

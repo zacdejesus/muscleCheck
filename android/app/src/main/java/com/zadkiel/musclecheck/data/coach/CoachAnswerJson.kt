@@ -5,11 +5,17 @@ import com.zadkiel.musclecheck.domain.coach.InvalidCoachAnswerException
 import org.json.JSONException
 import org.json.JSONObject
 
-/** Reads the JSON the response schema asks for. Anything malformed is an invalid answer. */
+/**
+ * Reads the coach's JSON answer. Text around the object is ignored, because the on-device
+ * model may wrap it in a code fence. Anything malformed is an invalid answer.
+ */
 internal object CoachAnswerJson {
 
     fun parse(text: String): CoachAnswer = try {
-        val root = JSONObject(text)
+        val start = text.indexOf('{')
+        val end = text.lastIndexOf('}')
+        if (start < 0 || end < start) throw InvalidCoachAnswerException("No JSON object in the answer")
+        val root = JSONObject(text.substring(start, end + 1))
         val blocks = root.getJSONArray("blocks")
         CoachAnswer(
             blocks = (0 until blocks.length()).map { i ->

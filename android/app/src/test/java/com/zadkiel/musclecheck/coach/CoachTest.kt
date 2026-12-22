@@ -4,8 +4,10 @@ import com.zadkiel.musclecheck.analytics.AnalyticsEvent
 import com.zadkiel.musclecheck.analytics.AnalyticsTracker
 import com.zadkiel.musclecheck.data.coach.CoachAnswerJson
 import com.zadkiel.musclecheck.domain.coach.CoachAnswer
+import com.zadkiel.musclecheck.domain.coach.CoachEngine
 import com.zadkiel.musclecheck.domain.coach.CoachHistory
 import com.zadkiel.musclecheck.domain.coach.CoachPrompts
+import com.zadkiel.musclecheck.domain.coach.CoachResult
 import com.zadkiel.musclecheck.domain.coach.InvalidCoachAnswerException
 import com.zadkiel.musclecheck.domain.coach.RoutineSuggester
 import com.zadkiel.musclecheck.domain.coach.RoutineSuggestion
@@ -80,6 +82,29 @@ class CoachTest {
         assertEquals(listOf("Back", "Legs"), eligible.map { it.name })
     }
 
+    // MARK: - Today's groups (on-device)
+
+    private fun todaysGroups(vararg entries: MuscleEntry) =
+        WorkoutEligibility.groupsForToday(entries.toList(), today).map { it.name }
+
+    @Test
+    fun `the most rested group's day is chosen`() = assertEquals(
+        listOf("Legs", "Abs"),
+        todaysGroups(entry("Chest", 3), entry("Back", 4), entry("Triceps", 3), entry("Legs", 9), entry("Abs", 9)),
+    )
+
+    @Test
+    fun `a day with one group is skipped`() = assertEquals(
+        listOf("Espalda", "Bíceps"),
+        todaysGroups(entry("Pecho", 12), entry("Espalda", 5), entry("Bíceps", 5), entry("Piernas", 3)),
+    )
+
+    @Test
+    fun `without a full day every group comes back most rested first`() = assertEquals(
+        listOf("Upper body", "Legs", "Chest"),
+        todaysGroups(entry("Chest", 2), entry("Upper body"), entry("Legs", 5)),
+    )
+
     // MARK: - Echoed names
 
     @Test
@@ -146,7 +171,24 @@ class CoachTest {
         CoachAnswerJson.parse("Sure! Here is your day: chest and shoulders")
     }
 
+    @Test
+    fun `json inside a code fence parses`() {
+        val json = """{"blocks":[{"groupIndex":0,"groupName":"Chest","exercises":["Bench"]}],"focus":"Push","rationale":"Why"}"""
+        assertEquals("Push", CoachAnswerJson.parse("```json\n$json\n```").focus)
+    }
+
     // MARK: - History and prompt
+
+    @Test
+    fun `the on-device prompt has the short rules, the json and the groups`() {
+        val prompt = CoachPrompts.onDevicePrompt(listOf("Pecho", "Hombros"), "es")
+        assertTrue(prompt, prompt.contains("0=Pecho, 1=Hombros"))
+        assertTrue(prompt, prompt.contains("\"groupIndex\""))
+        assertTrue(prompt, prompt.contains("Para CADA grupo"))
+        assertFalse(prompt, prompt.contains("historial"))
+        assertFalse(prompt, prompt.contains("La justificación es UNA"))
+        assertTrue(prompt, prompt.endsWith("focus, ejercicios y justificación."))
+    }
 
     @Test
     fun `history lines follow the list order and the 4-week window`() {
@@ -169,9 +211,9 @@ class CoachTest {
 
     private class FakeSuggester(var next: (List<MuscleEntry>) -> RoutineSuggestion) : RoutineSuggester {
         val calls = mutableListOf<List<String>>()
-        override suspend fun suggest(eligible: List<MuscleEntry>, language: String): RoutineSuggestion {
+        override suspend fun suggest(eligible: List<MuscleEntry>, language: String): CoachResult {
             calls += eligible.map { it.name }
-            return next(eligible)
+            return CoachResult(next(eligible), CoachEngine.GEMINI)
         }
     }
 

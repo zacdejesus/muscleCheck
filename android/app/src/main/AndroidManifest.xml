@@ -3,6 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The coach downloads the on-device model only on unmetered networks. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Analytics without the advertising ID: firebase-analytics merges these ad permissions
          in (Play services' and the Privacy Sandbox ones), and keeping them means declaring
          ad-ID use in Play's Data safety form. -->

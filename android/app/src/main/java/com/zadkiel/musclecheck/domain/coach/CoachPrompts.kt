@@ -1,16 +1,44 @@
 package com.zadkiel.musclecheck.domain.coach
 
 /**
- * System instructions and per-call prompt for the cloud coach, copied from the iOS
- * Private Cloud Compute prompt (`LocalizedInstructions.swift`), which was tuned in
- * docs/feature12-prompt-tuning.md. Keep both platforms in step: a change here that iOS
+ * System instructions and per-call prompts for the coach, copied from the iOS ones
+ * (`LocalizedInstructions.swift`), which were tuned in docs/feature12-prompt-tuning.md. Keep both platforms in step: a change here that iOS
  * doesn't get makes the two coaches drift.
  *
  * [language] is the app's UI language ("es", "fr", "it"; anything else is English).
  */
 object CoachPrompts {
 
-    fun instructions(language: String): String = when (language) {
+    fun instructions(language: String): String = instructionLines(language).joinToString("\n")
+
+    /**
+     * Everything the on-device model gets, in one text: the shorter iOS on-device rules, the
+     * JSON to fill in (Gemini Nano gets no response schema here) and the numbered groups.
+     * No history: the day is already chosen by [WorkoutEligibility.groupsForToday]. The
+     * language reminder goes last, the strongest spot for a small model.
+     */
+    fun onDevicePrompt(groupNames: List<String>, language: String): String {
+        val rules = instructionLines(language).filterIndexed { i, _ -> i !in CLOUD_ONLY_LINES }
+        val groups = groupNames.withIndex().joinToString(", ") { "${it.index}=${it.value}" }
+        val header = when (language) {
+            "es" -> "Grupos disponibles (elegí por índice): "
+            "fr" -> "Groupes disponibles (choisis par index) : "
+            "it" -> "Gruppi disponibili (scegli per indice): "
+            else -> "Available groups (pick by index): "
+        }
+        return rules.joinToString("\n") + "\n\n" + JSON_FORMAT + "\n\n" + header + groups + "\n\n" + question(language)
+    }
+
+    /** History, focus and rationale rules, which the iOS on-device prompt leaves out. */
+    private val CLOUD_ONLY_LINES = 3..6
+
+    private const val BLOCK_FORMAT =
+        """{"groupIndex": <index>, "groupName": "<name copied from the list>", "exercises": ["<exercise>", "<exercise>", "<exercise>"]}"""
+    private const val JSON_FORMAT =
+        "Reply with this JSON only, no other text:\n" +
+            """{"blocks": [$BLOCK_FORMAT, $BLOCK_FORMAT], "focus": "<short label for the day>", "rationale": "<one short sentence to the user>"}"""
+
+    private fun instructionLines(language: String): List<String> = when (language) {
         "es" -> listOf(
             "Sos un entrenador de gimnasio.",
             "De la lista de grupos DISPONIBLES, elegí EXACTAMENTE 2 que formen un día coherente que se entrene junto (empuje: pecho/hombros/tríceps; tirón: espalda/bíceps; piernas: piernas/abdomen).",
@@ -55,7 +83,7 @@ object CoachPrompts {
             "For EACH group give 3 exercises that work SPECIFICALLY that muscle; never put exercises from another group (e.g. no squats under biceps, no curls under triceps).",
             "Answer in English.",
         )
-    }.joinToString("\n")
+    }
 
     /** The eligible groups, one per line: `index=name: last trained; sessions in 4 weeks`. */
     fun prompt(history: List<CoachHistory.Line>, language: String): String {
@@ -64,14 +92,22 @@ object CoachPrompts {
         }
         return when (language) {
             "es" -> "Grupos disponibles (elegí por índice; último entrenamiento; sesiones en las últimas 4 semanas):\n$lines\n\n" +
-                "¿Qué día de entrenamiento (exactamente 2 grupos coherentes + 3 ejercicios cada uno) me recomendás para hoy? Escribí TODO en español: focus, ejercicios y justificación."
+                question(language)
             "fr" -> "Groupes disponibles (choisis par index ; dernier entraînement ; séances des 4 dernières semaines) :\n$lines\n\n" +
-                "Quelle journée d'entraînement (exactement 2 groupes cohérents + 3 exercices chacun) me recommandes-tu pour aujourd'hui ? Écris TOUT en français : focus, exercices et justification."
+                question(language)
             "it" -> "Gruppi disponibili (scegli per indice; ultimo allenamento; sessioni nelle ultime 4 settimane):\n$lines\n\n" +
-                "Quale giornata di allenamento (esattamente 2 gruppi coerenti + 3 esercizi ciascuno) mi consigli per oggi? Scrivi TUTTO in italiano: focus, esercizi e motivazione."
+                question(language)
             else -> "Available groups (pick by index; last trained; sessions in the last 4 weeks):\n$lines\n\n" +
-                "What training day (exactly 2 coherent groups + 3 exercises each) do you recommend for today? Write EVERYTHING in English: focus, exercises and rationale."
+                question(language)
         }
+    }
+
+    /** The closing question, shared by both models. */
+    private fun question(language: String): String = when (language) {
+        "es" -> "¿Qué día de entrenamiento (exactamente 2 grupos coherentes + 3 ejercicios cada uno) me recomendás para hoy? Escribí TODO en español: focus, ejercicios y justificación."
+        "fr" -> "Quelle journée d'entraînement (exactement 2 groupes cohérents + 3 exercices chacun) me recommandes-tu pour aujourd'hui ? Écris TOUT en français : focus, exercices et justification."
+        "it" -> "Quale giornata di allenamento (esattamente 2 gruppi coerenti + 3 esercizi ciascuno) mi consigli per oggi? Scrivi TUTTO in italiano: focus, esercizi e motivazione."
+        else -> "What training day (exactly 2 coherent groups + 3 exercises each) do you recommend for today? Write EVERYTHING in English: focus, exercises and rationale."
     }
 
     /** "yesterday", "6 days ago"… null means not within the history window. */

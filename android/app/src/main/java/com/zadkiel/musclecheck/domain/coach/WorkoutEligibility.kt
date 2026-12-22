@@ -43,6 +43,27 @@ object WorkoutEligibility {
     }
 
     /**
+     * The groups of today's training day, chosen in code: the day (push, pull, legs) of the
+     * most rested group whose day has at least 2 groups in the list, most rested first. Ties
+     * keep the input order. When no day has 2 groups, the whole list comes back.
+     *
+     * Only for the on-device model: on iOS the small model didn't choose a day well (it took
+     * push whenever it was listed), but it did pick groups and exercises within one.
+     */
+    fun groupsForToday(
+        eligible: List<MuscleEntry>,
+        today: LocalDate = LocalDate.now(),
+    ): List<MuscleEntry> {
+        val rested = eligible.sortedByDescending { restDaysSinceLastSession(it, today) ?: Int.MAX_VALUE }
+        val byDay = rested.groupBy { TargetMuscle.single(it.name)?.trainingDay }
+        return rested.firstNotNullOfOrNull { entry ->
+            TargetMuscle.single(entry.name)?.trainingDay
+                ?.let { byDay.getValue(it) }
+                ?.takeIf { it.size >= 2 }
+        } ?: rested
+    }
+
+    /**
      * Maps the model's raw `(index, exercises)` pairs onto [eligible], dropping out-of-range
      * and duplicate indices, capping exercises at 3 and blocks at 2.
      */
@@ -123,3 +144,13 @@ object WorkoutEligibility {
             .filter { it.isNotEmpty() }
             .joinToString(" ")
 }
+
+/** The coach instructions' split of muscles into days that are trained together. */
+enum class TrainingDay { PUSH, PULL, LEGS }
+
+val TargetMuscle.trainingDay: TrainingDay
+    get() = when (this) {
+        TargetMuscle.CHEST, TargetMuscle.SHOULDERS, TargetMuscle.TRICEPS -> TrainingDay.PUSH
+        TargetMuscle.BACK, TargetMuscle.BICEPS, TargetMuscle.FOREARMS -> TrainingDay.PULL
+        TargetMuscle.LEGS, TargetMuscle.GLUTES, TargetMuscle.CALVES, TargetMuscle.CORE -> TrainingDay.LEGS
+    }
