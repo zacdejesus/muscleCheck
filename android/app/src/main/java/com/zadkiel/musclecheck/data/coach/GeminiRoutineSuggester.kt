@@ -82,7 +82,8 @@ class GeminiRoutineSuggester @Inject constructor() : CoachModel {
     }
 
     companion object {
-        const val LOCATION = "europe-west1"
+        /** EU multi-region: [DEFAULT_MODEL] isn't served in single regions like europe-west1. */
+        const val LOCATION = "eu"
         const val MODEL_KEY = "coach_model"
         const val DEFAULT_MODEL = "gemini-3.5-flash-lite"
         private const val TIMEOUT_MILLIS = 20_000L
