@@ -6,6 +6,9 @@ import com.zadkiel.musclecheck.BuildConfig
 import com.zadkiel.musclecheck.analytics.AnalyticsTracker
 import com.zadkiel.musclecheck.analytics.FirebaseAnalyticsTracker
 import com.zadkiel.musclecheck.analytics.LogcatAnalytics
+import com.zadkiel.musclecheck.data.coach.GeminiRoutineSuggester
+import com.zadkiel.musclecheck.data.coach.NanoRoutineSuggester
+import com.zadkiel.musclecheck.data.coach.geminiFallbackReason
 import com.zadkiel.musclecheck.data.local.AppDatabase
 import com.zadkiel.musclecheck.data.local.CategoryDao
 import com.zadkiel.musclecheck.data.local.MuscleDao
@@ -14,6 +17,8 @@ import com.zadkiel.musclecheck.data.pro.LocalProAccessManager
 import com.zadkiel.musclecheck.data.pro.ProAccessManager
 import com.zadkiel.musclecheck.data.pro.ProStore
 import com.zadkiel.musclecheck.data.pro.RevenueCatProAccessManager
+import com.zadkiel.musclecheck.domain.coach.CloudFirstRoutineSuggester
+import com.zadkiel.musclecheck.domain.coach.RoutineSuggester
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -51,6 +56,13 @@ object AppModule {
         revenueCat: Provider<RevenueCatProAccessManager>,
         local: Provider<LocalProAccessManager>,
     ): ProAccessManager = if (ProStore.usesRevenueCat) revenueCat.get() else local.get()
+
+    /** Gemini in the cloud first, Gemini Nano on the phone as the fallback (same as iOS). */
+    @Provides
+    fun provideRoutineSuggester(
+        gemini: GeminiRoutineSuggester,
+        nano: NanoRoutineSuggester,
+    ): RoutineSuggester = CloudFirstRoutineSuggester(gemini, nano, ::geminiFallbackReason)
 
     /** Release: Firebase. Debug: Logcat only, plus Firebase when built with `-PanalyticsDebug`. */
     @Provides

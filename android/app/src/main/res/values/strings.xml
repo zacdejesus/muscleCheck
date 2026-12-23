@@ -220,4 +220,15 @@
     <string name="store_error_no_activity">Couldn\'t open Google Play. Try again.</string>
     <string name="a11y_decrease">Decrease %1$s</string>
     <string name="a11y_increase">Increase %1$s</string>
+
+    <!-- AI coach. coach_language_code is the language the coach answers in: the one this
+         resource folder is in, so it always matches the UI. -->
+    <string name="coach_language_code">en</string>
+    <string name="coach_suggest_day">Suggested training day</string>
+    <string name="coach_title">Your suggested day</string>
+    <string name="coach_generating">Building your day…</string>
+    <string name="coach_retry">Try again</string>
+    <string name="coach_another">Suggest another</string>
+    <string name="coach_error">Couldn\'t generate a suggestion. Try again.</string>
+    <string name="coach_no_other_option">No other combination for today.</string>
 </resources>

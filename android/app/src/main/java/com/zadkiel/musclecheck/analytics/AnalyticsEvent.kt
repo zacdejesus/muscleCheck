@@ -1,5 +1,7 @@
 package com.zadkiel.musclecheck.analytics
 
+import com.zadkiel.musclecheck.domain.coach.CoachEngine
+import com.zadkiel.musclecheck.domain.coach.CoachFallbackReason
 import com.zadkiel.musclecheck.domain.model.ActivityCategory
 import com.zadkiel.musclecheck.domain.model.MetricType
 
@@ -84,7 +86,34 @@ sealed interface AnalyticsEvent {
             )
     }
 
+    /**
+     * The coach produced a suggestion (first or "Suggest another"). Same event as iOS;
+     * `fallback_reason` goes only with `engine=on_device`. `pictogram_coverage` isn't sent:
+     * Android has no exercise pictograms, and a constant "0" would drag down the iOS numbers.
+     */
+    data class CoachGenerated(
+        val engine: CoachEngine,
+        val fallbackReason: CoachFallbackReason?,
+        val latencyMillis: Long,
+    ) : AnalyticsEvent {
+        override val name = "coach_generated"
+        override val parameters: Map<String, Any>
+            get() = buildMap {
+                put("engine", engine.id)
+                fallbackReason?.let { put("fallback_reason", it.id) }
+                put("latency_bucket", latencyBucket(latencyMillis))
+            }
+    }
+
     companion object {
+        /** Coarse buckets, as on iOS: enough to see the model slow down without raw ms. */
+        fun latencyBucket(millis: Long): String = when {
+            millis < 2_000 -> "<2s"
+            millis < 4_000 -> "2-4s"
+            millis < 6_000 -> "4-6s"
+            else -> ">6s"
+        }
+
         /**
          * A custom category is stored as a UUID: sending it blows up cardinality and says
          * nothing, and its NAME is the user's free text (§10). Built-in → its id; anything

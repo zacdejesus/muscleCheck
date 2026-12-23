@@ -7,6 +7,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.work.Configuration
 import com.zadkiel.musclecheck.analytics.AppOpenClock
+import com.zadkiel.musclecheck.data.coach.AppCheckSetup
 import com.zadkiel.musclecheck.data.prefs.UserPreferencesRepository
 import com.zadkiel.musclecheck.data.pro.ProAccessManager
 import com.zadkiel.musclecheck.notifications.ReminderScheduler
@@ -37,6 +38,7 @@ class MuscleCheckApplication : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        AppCheckSetup.install()
         // Mirror of the iOS scenePhase-.background hook: (re)schedule tomorrow's
         // inactivity summary every time the app leaves the foreground.
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
