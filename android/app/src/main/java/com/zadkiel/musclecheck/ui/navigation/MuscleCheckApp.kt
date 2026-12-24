@@ -1,6 +1,8 @@
 package com.zadkiel.musclecheck.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -40,30 +42,46 @@ fun MuscleCheckApp(hasCompletedOnboarding: Boolean) {
                 onOpenProgress = { navController.navigate(Routes.PROGRESS) },
             )
         }
-        composable(Routes.PROGRESS) {
+        composable(Routes.PROGRESS) { entry ->
             ProgressPhotosScreen(
-                onBack = { navController.popBackStack() },
+                onBack = { navController.popFrom(entry) },
                 onUpgrade = { navController.navigate(Routes.PAYWALL) },
             )
         }
-        composable(Routes.PAYWALL) {
-            PaywallScreen(onClose = { navController.popBackStack() })
+        composable(Routes.PAYWALL) { entry ->
+            PaywallScreen(onClose = { navController.popFrom(entry) })
         }
-        composable(Routes.HISTORY) {
-            HistoryScreen(onBack = { navController.popBackStack() })
+        composable(Routes.HISTORY) { entry ->
+            HistoryScreen(onBack = { navController.popFrom(entry) })
         }
-        composable(Routes.STATS) {
-            StatsScreen(onBack = { navController.popBackStack() })
+        composable(Routes.STATS) { entry ->
+            StatsScreen(onBack = { navController.popFrom(entry) })
         }
-        composable(Routes.SETTINGS) {
+        composable(Routes.SETTINGS) { entry ->
             SettingsScreen(
-                onBack = { navController.popBackStack() },
+                onBack = { navController.popFrom(entry) },
                 onOpenCategories = { navController.navigate(Routes.CATEGORIES) },
                 onOpenPaywall = { navController.navigate(Routes.PAYWALL) },
             )
         }
-        composable(Routes.CATEGORIES) {
-            ManageCategoriesScreen(onBack = { navController.popBackStack() })
+        composable(Routes.CATEGORIES) { entry ->
+            ManageCategoriesScreen(onBack = { navController.popFrom(entry) })
         }
     }
+}
+
+/** Goes back from [entry], ignoring repeated calls once that screen is already closing. */
+private fun NavController.popFrom(entry: NavBackStackEntry) {
+    popIfCurrent(entry.id, currentBackStackEntry?.id) { popBackStack() }
+}
+
+/**
+ * Runs [pop] only while [entryId] is on top of the back stack.
+ *
+ * A screen stays tappable during its exit animation, so a quick second tap on Back would also pop
+ * Home and leave the app blank. This compares entries instead of checking for a RESUMED lifecycle
+ * because the paywall closes itself while Google's purchase sheet still has the activity paused.
+ */
+internal fun popIfCurrent(entryId: String, currentEntryId: String?, pop: () -> Unit) {
+    if (entryId == currentEntryId) pop()
 }
