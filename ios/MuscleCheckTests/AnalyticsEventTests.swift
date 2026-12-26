@@ -19,7 +19,8 @@ struct AnalyticsEventTests {
         .exerciseAddStarted(source: .fab),
         .exerciseAddCompleted(category: ActivityCategory.yoga.rawValue, metric: .duration, fromPreset: true, count: 2),
         .coachGenerated(engine: .privateCloud, fallbackReason: nil, latencyMilliseconds: 2_100, pictogramCount: 4),
-        .coachGenerated(engine: .onDevice, fallbackReason: .timeout, latencyMilliseconds: 8_900, pictogramCount: 4)
+        .coachGenerated(engine: .onDevice, fallbackReason: .timeout, latencyMilliseconds: 8_900, pictogramCount: 4),
+        .historyExported(rangeDays: 28)
     ]
 
     @Test(arguments: allEvents)

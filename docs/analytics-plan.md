@@ -222,8 +222,9 @@ two numbers that don't match and nobody knows which to believe.
 | `coach_generated` | The coach produced a suggestion (first or "another") | `engine` (`pcc`/`on_device`), `fallback_reason` (`unavailable`/`quota`/`network`/`service`/`timeout`/`invalid`/`rejected`/`other`; only when `engine=on_device` on iOS 27+), `latency_bucket` (`<2s`/`2-4s`/`4-6s`/`>6s`), `pictogram_coverage` (`0`/`1-2`/`3-4`/`5-6`: how many of the suggestion's exercises got a pictogram) |
 | `permission_result` | Answer to a permission | `type` (`notifications`/`healthkit`/`photos`), `granted` |
 | `history_opened` | History opens | — |
+| `history_exported` | A History PDF was shared: the share sheet finished with an action, not just opened. Pro-only, so it also counts toward Pro engagement | `range_days` (length of the picked range, both ends included) |
 
-**Fifteen.** If this list reaches thirty before there are users, something went wrong.
+**Sixteen.** If this list reaches thirty before there are users, something went wrong.
 
 Lifecycle rule: **the event is deleted together with the feature that emits it.** Orphaned
 events are how a taxonomy rots.

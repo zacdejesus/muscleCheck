@@ -13,13 +13,18 @@ struct StatsCalculator {
     // MARK: - Muscle Frequency
 
     /// Returns total unique training days per muscle, sorted by count descending.
-    static func frequencyByMuscle(from entries: [MuscleEntry]) -> [(muscle: String, count: Int)] {
+    /// - Parameter interval: only sessions in `[start, end)` count; nil = all time.
+    static func frequencyByMuscle(
+        from entries: [MuscleEntry],
+        in interval: DateInterval? = nil
+    ) -> [(muscle: String, count: Int)] {
         let calendar = Date.appCalendar
         return entries
             .map { entry in
-                var uniqueDays: Set<String> = []
+                var uniqueDays: Set<Date> = []
                 for session in entry.sessions {
-                    uniqueDays.insert(calendar.startOfDay(for: session.date).description)
+                    if let interval, session.date < interval.start || session.date >= interval.end { continue }
+                    uniqueDays.insert(calendar.startOfDay(for: session.date))
                 }
                 return (muscle: entry.name, count: uniqueDays.count)
             }
