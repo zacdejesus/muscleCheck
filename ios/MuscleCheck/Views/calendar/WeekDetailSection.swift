@@ -65,7 +65,7 @@ struct WeekDetailSection: View {
     }()
 
     private static func dayLabel(_ date: Date) -> String {
-        dayFormatter.string(from: date).capitalized
+        dayFormatter.string(from: date).sentenceCased()
     }
 
     /// "2026-06-10", for UI tests.
