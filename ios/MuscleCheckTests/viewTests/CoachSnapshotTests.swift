@@ -53,4 +53,52 @@ struct CoachSnapshotTests {
         }
         assertSnapshot(of: view, as: Snap.fullScreen())
     }
+
+    /// Nothing suggested yet: the arm, held flexed because snapshots don't animate.
+    @Test
+    func thinking() {
+        let view = modal { vm in
+            vm.routineSuggestion = nil
+            vm.routineError = nil
+        }
+        assertSnapshot(of: view, as: Snap.fullScreen())
+    }
+
+    @Test(arguments: [UIUserInterfaceStyle.light, .dark])
+    func homeBanner(style: UIUserInterfaceStyle) {
+        let day = RoutineSuggestion(
+            focus: "Push",
+            blocks: [.init(groupName: "Shoulders", exercises: ["Arnold press"]),
+                     .init(groupName: "Chest", exercises: ["Bench press", "Push-up"])],
+            rationale: ""
+        )
+        let view = VStack(spacing: 16) {
+            CoachBanner(suggestion: nil) {}
+            CoachBanner(suggestion: day) {}
+        }
+        .padding()
+        .frame(width: Snap.phoneWidth)
+        .background(Color.surface)
+        assertSnapshot(of: AnyView(view), as: Snap.fitting(style), named: style.name)
+    }
+}
+
+@Suite("Coach arm")
+struct FlexingArmTests {
+
+    @Test
+    func startsFlexedThenRelaxesAndComesBack() {
+        let period = FlexingArm.period
+        #expect(FlexingArm.flex(elapsed: 0) == 1)
+        #expect(FlexingArm.flex(elapsed: period * 0.65) == 0)
+        #expect(FlexingArm.flex(elapsed: period) > 0.999)
+    }
+
+    @Test
+    func staysBetweenRelaxedAndFlexed() {
+        for step in 0...200 {
+            let flex = FlexingArm.flex(elapsed: Double(step) * 0.017)
+            #expect((0...1).contains(flex))
+        }
+    }
 }

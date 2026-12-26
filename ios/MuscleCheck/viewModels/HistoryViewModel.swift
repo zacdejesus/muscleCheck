@@ -91,7 +91,7 @@ final class HistoryViewModel: ObservableObject {
 
     /// "Junio 2026" — capitalized for the header.
     var monthTitle: String {
-        Self.monthTitleFormatter.string(from: displayedMonth).capitalized
+        Self.monthTitleFormatter.string(from: displayedMonth).sentenceCased()
     }
 
     /// "junio" — lowercase, used mid-sentence in the month summary caption.

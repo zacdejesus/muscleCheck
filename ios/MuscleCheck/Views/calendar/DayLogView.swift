@@ -99,7 +99,7 @@ struct DayLogView: View {
                     )
                 }
             }
-            .navigationTitle(date.formatted(.dateTime.weekday(.wide).day()).capitalized)
+            .navigationTitle(date.formatted(.dateTime.weekday(.wide).day()).sentenceCased())
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

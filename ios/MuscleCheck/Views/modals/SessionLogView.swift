@@ -153,7 +153,7 @@ struct SessionLogView: View {
                     if !isToday {
                         // Logging a past day from History: say which day, so it's never
                         // mistaken for today.
-                        Text(target.date.formatted(.dateTime.weekday(.wide).day().month(.wide)).capitalized)
+                        Text(target.date.formatted(.dateTime.weekday(.wide).day().month(.wide)).sentenceCased())
                             .font(.appFootnote.weight(.semibold))
                             .foregroundStyle(Color.brand)
                     } else if let lastTrained {
