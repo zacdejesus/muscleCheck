@@ -33,8 +33,8 @@ android {
         targetSdk = 36
         // Play's own counter (first upload = 1); the name tracks the shared
         // product version with iOS.
-        versionCode = 5
-        versionName = "2.4.1"
+        versionCode = 6
+        versionName = "2.5.0"
 
         // Debug builds print analytics events to Logcat and send nothing. Building with
         // `-PanalyticsDebug` also sends them to Firebase, to watch them in DebugView (the
