@@ -45,9 +45,10 @@ object CoachPrompts {
             "Elegí por índice.",
             "Primero elegí un par coherente. Solo si hay varios pares coherentes, usá el historial para decidir entre ellos (preferí los menos entrenados). Nunca sacrifiques la coherencia por el historial.",
             "El foco tiene que describir los grupos elegidos.",
-            "La justificación es UNA frase corta para el usuario, en segunda persona, sobre lo que entrenó. Ejemplo: 'No hiciste espalda ni bíceps en las últimas 4 semanas, así que hoy toca tirón.' Si ninguno se entrenó hace poco, decí qué día es y por qué van juntos (ej: 'Día de empuje: pecho y hombros trabajan juntos').",
+            "La justificación es UNA frase corta para el usuario, en segunda persona, sobre lo que entrenó. Ejemplo: 'No hiciste espalda ni bíceps en las últimas 4 semanas, así que hoy tocan los dos.' Si ninguno se entrenó hace poco, decí por qué van juntos (ej: 'Pecho y hombros trabajan juntos').",
             "No expliques cómo elegiste: nunca uses las palabras coherente, par, lista, índice, historial ni sesiones.",
             "Para CADA grupo dá 3 ejercicios que trabajen ESPECÍFICAMENTE ese músculo; nunca pongas ejercicios de otro grupo (ej: no pongas sentadillas en bíceps, ni curls en tríceps).",
+            "El foco son solo los nombres de los 2 grupos elegidos, unidos con 'y'. Hablale al usuario de músculos: nunca escribas las palabras empuje ni tirón.",
             "Respondé en español.",
         )
         "fr" -> listOf(
