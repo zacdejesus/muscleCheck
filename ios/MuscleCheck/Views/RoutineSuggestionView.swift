@@ -45,8 +45,8 @@ struct RoutineSuggestionView: View {
     // MARK: - States
 
     private var loadingState: some View {
-        VStack(spacing: 12) {
-            ProgressView()
+        VStack(spacing: 24) {
+            CoachArmView(size: 168, isWorking: true)
             Text("ai_coach_generating")
                 .font(.appSubheadline)
                 .foregroundStyle(.secondary)
@@ -72,6 +72,8 @@ struct RoutineSuggestionView: View {
     private func suggestionContent(_ suggestion: RoutineSuggestion) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
+                // Keeps flexing while the day streams in or another one is on its way.
+                CoachArmView(size: 64, isWorking: viewModel.isGeneratingRoutine)
                 if !suggestion.focus.isEmpty {
                     Text(suggestion.focus)
                         .font(.appLargeTitle.bold())
@@ -112,7 +114,7 @@ struct RoutineSuggestionView: View {
                         .font(.appFootnote)
                         .foregroundStyle(.secondary)
                 }
-                coachButton(title: "ai_coach_another", systemImage: "sparkles", regenerate: true)
+                coachButton(title: "ai_coach_another", systemImage: nil, regenerate: true)
             }
             .padding(.horizontal)
             .padding(.bottom, 8)
@@ -155,7 +157,7 @@ struct RoutineSuggestionView: View {
         entries.first { $0.name == name }?.icon ?? ActivityCategory.gym.defaultIcon
     }
 
-    private func coachButton(title: LocalizedStringKey, systemImage: String,
+    private func coachButton(title: LocalizedStringKey, systemImage: String?,
                              regenerate: Bool) -> some View {
         Button {
             Task { await viewModel.generateRoutine(from: entries, regenerate: regenerate) }
@@ -163,16 +165,13 @@ struct RoutineSuggestionView: View {
             HStack {
                 if viewModel.isGeneratingRoutine {
                     ProgressView()
-                } else {
+                } else if let systemImage {
                     Image(systemName: systemImage)
                 }
-                Text(title).fontWeight(.medium)
+                Text(title).fontWeight(.semibold)
             }
-            .padding(.vertical, 10)
-            .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
-        .tint(Color.brand)
+        .buttonStyle(CoachButtonStyle())
         .disabled(viewModel.isGeneratingRoutine)
     }
 }

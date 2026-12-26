@@ -38,3 +38,25 @@ extension Color {
             : UIColor(red: 0xB4 / 255, green: 0x53 / 255, blue: 0x09 / 255, alpha: 1)
     })
 }
+
+// MARK: - Coach
+
+extension Color {
+    /// Lime, the AI coach's own colour. Only for the coach: anywhere else it would stop meaning
+    /// "the coach did this". Always a fill under `coachInk`, never text (unreadable on white).
+    static let coach = Color(red: 0xC8 / 255, green: 0xF2 / 255, blue: 0x50 / 255)
+    /// What goes on top of the coach gradient, in light and dark mode.
+    static let coachInk = Color(red: 0x10 / 255, green: 0x18 / 255, blue: 0x0A / 255)
+}
+
+extension LinearGradient {
+    /// From the brand blue to the coach's lime. The blue is fixed (the brand's dark-mode value)
+    /// so `coachInk` reads the same in both modes.
+    static let coach = LinearGradient(
+        stops: [
+            .init(color: Color(red: 0x38 / 255, green: 0xBD / 255, blue: 0xF8 / 255), location: 0),
+            .init(color: .coach, location: 0.85),
+        ],
+        startPoint: .leading, endPoint: .trailing
+    )
+}
