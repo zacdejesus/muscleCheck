@@ -191,6 +191,14 @@ class CoachTest {
     }
 
     @Test
+    fun `both Spanish prompts ask for muscles instead of push and pull`() {
+        val rule = "nunca escribas las palabras empuje ni tirón"
+        assertTrue(CoachPrompts.instructions("es").contains(rule))
+        assertTrue(CoachPrompts.onDevicePrompt(listOf("Pecho", "Hombros"), "es").contains(rule))
+        assertFalse(CoachPrompts.instructions("es").contains("hoy toca tirón"))
+    }
+
+    @Test
     fun `history lines follow the list order and the 4-week window`() {
         val lines = CoachHistory.lines(listOf(entry("Chest", 1, 8, 40), entry("Back")), today)
         assertEquals(CoachHistory.Line(0, "Chest", 1, 2), lines[0])
