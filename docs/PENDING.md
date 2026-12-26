@@ -1,14 +1,14 @@
 # Pending — where to start
 
-> Snapshot 2026-12-26. iOS 2.3.0 is live. Android 2.5.0 was sent for review on 2026-12-26 (full
-> rollout); 2.3.0 stays live until it's approved. `main` carries unreleased iOS work (#66–#74).
+> Snapshot 2026-12-26. iOS 2.3.0 and Android 2.5.0 are live (Android at full rollout
+> since 2026-12-26). `main` carries unreleased iOS work (#66–#74).
 > Priorities and funnel in `docs/roadmap.md`.
 
 ## 🚨 Risks first
 
 - **Android coach not seen on a real phone yet.** With 2.5.0 installed from Play on an emulator,
   Gemini answers once Play Integrity returns a valid-device test response; without it, App Check
-  rejects the call. After release, check that `coach_generated` arrives with `engine=gemini`. If
+  rejects the call. Now that it's live, check that `coach_generated` arrives with `engine=gemini`. If
   it doesn't, the coach shows an error (or uses Gemini Nano where available); the rest of the
   app isn't affected.
 - **PCC entitlement.** Without `com.apple.developer.private-cloud-compute`, FoundationModels traps
