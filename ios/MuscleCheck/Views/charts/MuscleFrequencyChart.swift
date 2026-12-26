@@ -6,38 +6,70 @@
 //
 
 import SwiftUI
-import Charts
 
+/// "What you train most": a ranking, one row per group with its name, its days and a bar.
+///
+/// Plain rows instead of Swift Charts: the chart's category axis places the names differently
+/// across iOS versions (iOS 27.2 drew them half a row above their bar).
 struct MuscleFrequencyChart: View {
     let data: [(muscle: String, count: Int)]
 
-    /// Dynamic height: 44 pts per bar, minimum 100.
-    private var chartHeight: CGFloat {
-        max(CGFloat(data.count) * 44, 100)
+    private var maxCount: Int { data.map(\.count).max() ?? 0 }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("history_most_trained_title")
+                    .font(.appHeadline)
+                    .accessibilityAddTraits(.isHeader)
+                // Says once what the numbers count, instead of a unit on every row.
+                Text("report_days_trained")
+                    .font(.appFootnote)
+                    .foregroundStyle(Color.textSecondary)
+            }
+
+            ForEach(Array(data.enumerated()), id: \.offset) { _, item in
+                VStack(spacing: 6) {
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Text(item.muscle)
+                            .foregroundStyle(Color.textPrimary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(item.count, format: .number)
+                            .fontWeight(.semibold)
+                            .monospacedDigit()
+                            .foregroundStyle(Color.textPrimary)
+                    }
+                    .font(.appSubheadline)
+                    FrequencyBar(count: item.count, maxCount: maxCount)
+                        .frame(height: 6)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// A bar filled in proportion to the most trained group. Also used by the PDF report.
+struct FrequencyBar: View {
+    let count: Int
+    let maxCount: Int
+
+    private var fraction: CGFloat {
+        maxCount > 0 ? CGFloat(count) / CGFloat(maxCount) : 0
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("history_most_trained_title")
-                .font(.appHeadline)
-                .accessibilityAddTraits(.isHeader)
-
-            Chart(Array(data.enumerated()), id: \.offset) { _, item in
-                BarMark(
-                    x: .value("stats_days", item.count),
-                    y: .value("stats_muscle", item.muscle)
-                )
-                .foregroundStyle(Color.brand.gradient)
-                .cornerRadius(4)
-                .annotation(position: .trailing) {
-                    Text("\(item.count)")
-                        .font(.appCaption2)
-                        .foregroundColor(.secondary)
-                }
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Color(.tertiarySystemFill))
+                Capsule()
+                    .fill(Color.brand)
+                    .frame(width: proxy.size.width * fraction)
             }
-            .chartXAxis(.hidden)
-            .frame(height: chartHeight)
         }
+        .accessibilityHidden(true)
     }
 }
 

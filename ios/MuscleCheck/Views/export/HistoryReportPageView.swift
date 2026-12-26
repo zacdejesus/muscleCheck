@@ -8,7 +8,6 @@
 //
 
 import SwiftUI
-import Charts
 
 enum HistoryReportPage: Equatable {
     /// Header, range totals and "What you train most".
@@ -110,24 +109,25 @@ struct HistoryReportPageView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("history_most_trained_title")
                     .font(.system(size: 14, weight: .semibold))
-                Chart(Array(bars.enumerated()), id: \.offset) { _, item in
-                    BarMark(
-                        x: .value("stats_days", item.count),
-                        y: .value("stats_muscle", item.muscle)
-                    )
-                    .foregroundStyle(Color.brand)
-                    .cornerRadius(3)
-                    .annotation(position: .trailing) {
-                        Text(verbatim: "\(item.count)")
-                            .font(.system(size: 9))
-                            .foregroundStyle(.secondary)
+                // Same reason as MuscleFrequencyChart: the chart's axis can't be trusted to
+                // keep each name next to its bar.
+                VStack(spacing: 0) {
+                    ForEach(Array(bars.enumerated()), id: \.offset) { _, item in
+                        HStack(spacing: 8) {
+                            Text(verbatim: item.muscle)
+                                .font(.system(size: 10))
+                                .lineLimit(1)
+                                .frame(width: 90, alignment: .leading)
+                            FrequencyBar(count: item.count, maxCount: bars.map(\.count).max() ?? 0)
+                                .frame(height: 8)
+                            Text(item.count, format: .number)
+                                .font(.system(size: 10, weight: .semibold))
+                                .monospacedDigit()
+                                .frame(width: 28, alignment: .trailing)
+                        }
+                        .frame(height: 28)
                     }
                 }
-                .chartXAxis(.hidden)
-                .chartYAxis {
-                    AxisMarks { _ in AxisValueLabel().font(.system(size: 10)) }
-                }
-                .frame(height: CGFloat(max(bars.count, 2)) * 28)
             }
             .reportBox()
         } else {
