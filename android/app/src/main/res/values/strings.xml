@@ -83,13 +83,8 @@
     <string name="next">Next</string>
 
     <!-- Stats -->
-    <string name="stats_title">Statistics</string>
     <string name="stats_total_days">Total Days</string>
     <string name="stats_avg_per_week">Avg / Week</string>
-    <string name="stats_weekly_title">Weekly Training</string>
-    <string name="stats_muscle_frequency_title">Muscle Frequency</string>
-    <string name="stats_no_data_title">No Data Yet</string>
-    <string name="stats_no_data_description">Start training to see your statistics here.</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
@@ -158,8 +153,6 @@
     <string name="paywall_compare_pro">Pro</string>
     <string name="paywall_compare_checklist">Weekly checklist</string>
     <string name="paywall_compare_ai">AI coach</string>
-    <string name="paywall_compare_history">History &amp; calendar</string>
-    <string name="paywall_compare_stats">Statistics</string>
     <string name="paywall_compare_notifications">Reminders</string>
     <string name="paywall_compare_photos">Progress photos</string>
     <string name="paywall_yearly">Yearly</string>
@@ -231,4 +224,30 @@
     <string name="coach_another">Suggest another</string>
     <string name="coach_error">Couldn\'t generate a suggestion. Try again.</string>
     <string name="coach_no_other_option">No other combination for today.</string>
+
+    <!-- History: summary and PDF export -->
+    <string name="history_most_trained_title">What you train most</string>
+    <string name="history_avg_per_week_a11y">Average training days per week, last 8 weeks</string>
+    <string name="paywall_compare_history_stats">Streaks, history &amp; stats</string>
+    <string name="paywall_compare_pdf_export">PDF export of your history</string>
+    <string name="history_export_button">Export PDF</string>
+    <string name="history_export_title">Export history</string>
+    <string name="history_export_preset_4_weeks">Last 4 weeks</string>
+    <string name="history_export_preset_3_months">Last 3 months</string>
+    <string name="history_export_preset_12_months">Last 12 months</string>
+    <string name="history_export_preset_all_time">All time</string>
+    <string name="history_export_custom">Custom range…</string>
+    <string name="history_export_create">Create PDF</string>
+    <string name="history_export_failed">Couldn\'t create the PDF. Try again.</string>
+    <string name="history_export_summary">Days trained: %1$d · Weeks: %2$d</string>
+    <string name="report_title">Training report</string>
+    <string name="report_generated">Generated on %1$s</string>
+    <string name="report_page">Page %1$d of %2$d</string>
+    <string name="report_days_trained">Days trained</string>
+    <string name="report_weeks">Weeks</string>
+    <string name="report_no_training">Nothing logged in this range.</string>
+    <string name="report_weekly_title">Week by week</string>
+    <string name="report_column_week">Week of</string>
+    <string name="report_column_days">Days</string>
+    <string name="report_column_groups">Trained</string>
 </resources>

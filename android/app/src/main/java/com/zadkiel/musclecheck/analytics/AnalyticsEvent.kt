@@ -105,6 +105,16 @@ sealed interface AnalyticsEvent {
             }
     }
 
+    /**
+     * A History PDF left the app: the user picked a share target, not just opened the chooser.
+     * [rangeDays] is the length of the picked range, both ends included.
+     */
+    data class HistoryExported(val rangeDays: Int) : AnalyticsEvent {
+        override val name = "history_exported"
+        override val parameters: Map<String, Any>
+            get() = mapOf("range_days" to rangeDays.toLong())
+    }
+
     companion object {
         /** Coarse buckets, as on iOS: enough to see the model slow down without raw ms. */
         fun latencyBucket(millis: Long): String = when {

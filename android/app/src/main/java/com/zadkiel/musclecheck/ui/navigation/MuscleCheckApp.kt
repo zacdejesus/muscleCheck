@@ -13,12 +13,10 @@ import com.zadkiel.musclecheck.ui.pro.PaywallScreen
 import com.zadkiel.musclecheck.ui.progress.ProgressPhotosScreen
 import com.zadkiel.musclecheck.ui.settings.ManageCategoriesScreen
 import com.zadkiel.musclecheck.ui.settings.SettingsScreen
-import com.zadkiel.musclecheck.ui.stats.StatsScreen
 
 object Routes {
     const val HOME = "home"
     const val HISTORY = "history"
-    const val STATS = "stats"
     const val SETTINGS = "settings"
     const val CATEGORIES = "categories"
     const val PROGRESS = "progress"
@@ -37,7 +35,6 @@ fun MuscleCheckApp(hasCompletedOnboarding: Boolean) {
         composable(Routes.HOME) {
             HomeScreen(
                 onOpenHistory = { navController.navigate(Routes.HISTORY) },
-                onOpenStats = { navController.navigate(Routes.STATS) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenProgress = { navController.navigate(Routes.PROGRESS) },
             )
@@ -52,10 +49,10 @@ fun MuscleCheckApp(hasCompletedOnboarding: Boolean) {
             PaywallScreen(onClose = { navController.popFrom(entry) })
         }
         composable(Routes.HISTORY) { entry ->
-            HistoryScreen(onBack = { navController.popFrom(entry) })
-        }
-        composable(Routes.STATS) { entry ->
-            StatsScreen(onBack = { navController.popFrom(entry) })
+            HistoryScreen(
+                onBack = { navController.popFrom(entry) },
+                onUpgrade = { navController.navigate(Routes.PAYWALL) },
+            )
         }
         composable(Routes.SETTINGS) { entry ->
             SettingsScreen(

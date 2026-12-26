@@ -89,13 +89,23 @@ class CalculatorsTest {
     }
 
     @Test
-    fun `daysTrainedPerWeek returns 8 buckets oldest first`() {
-        val today = LocalDate.of(2026, 7, 4)
-        val entries = listOf(entry("Pecho", today, today.minusDays(1)))
-        val weekly = StatsCalculator.daysTrainedPerWeek(entries, numberOfWeeks = 8, today = today)
-        assertEquals(8, weekly.size)
-        assertEquals(2, weekly.last().count)
-        assertEquals(0, weekly.first().count)
+    fun `weekly average counts the last 8 weeks, current one included`() {
+        val today = LocalDate.of(2026, 7, 4) // Saturday
+        val thisMonday = AppWeek.startOfWeek(today)
+        val entries = listOf(
+            entry("Pecho", today, today.minusDays(1)),
+            // Monday 7 weeks back is the window's first day; the Sunday before it isn't.
+            entry("Espalda", thisMonday.minusWeeks(7), thisMonday.minusWeeks(7).minusDays(1)),
+        )
+        assertEquals(3.0 / 8, StatsCalculator.averageTrainingDaysPerWeek(entries, today = today), 1e-9)
+    }
+
+    @Test
+    fun `frequency by muscle can be limited to a range`() {
+        val d = LocalDate.of(2026, 7, 1)
+        val entries = listOf(entry("Pecho", d, d.minusDays(10)), entry("Espalda", d.minusDays(10)))
+        val freq = StatsCalculator.frequencyByMuscle(entries, d.minusDays(1)..d)
+        assertEquals(listOf("Pecho" to 1), freq.map { it.muscle to it.count })
     }
 
     // MARK: - Month calendar

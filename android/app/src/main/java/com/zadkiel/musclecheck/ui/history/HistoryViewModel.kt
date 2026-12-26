@@ -3,25 +3,59 @@ package com.zadkiel.musclecheck.ui.history
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zadkiel.musclecheck.data.prefs.UserPreferencesRepository
+import com.zadkiel.musclecheck.data.pro.ProAccessManager
 import com.zadkiel.musclecheck.data.repository.MuscleRepository
+import com.zadkiel.musclecheck.domain.HistoryReport
 import com.zadkiel.musclecheck.domain.MonthCalendarCalculator
+import com.zadkiel.musclecheck.domain.MuscleFrequency
+import com.zadkiel.musclecheck.domain.StatsCalculator
 import com.zadkiel.musclecheck.domain.model.CustomCategory
 import com.zadkiel.musclecheck.domain.model.MuscleEntry
 import com.zadkiel.musclecheck.domain.model.WeightUnit
+import com.zadkiel.musclecheck.ui.history.export.HistoryPdfWriter
+import com.zadkiel.musclecheck.ui.history.export.HistoryShareRequest
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import javax.inject.Inject
 
+/** What History's summary cards and "What you train most" show, all time. */
+data class HistorySummary(
+    val totalDaysTrained: Int = 0,
+    /** Over the last 8 weeks, current one included. */
+    val averageDaysPerWeek: Double = 0.0,
+    val muscleFrequency: List<MuscleFrequency> = emptyList(),
+) {
+    /** Whether anything was ever logged; the summary and "What you train most" hide until then. */
+    val hasTrainingData: Boolean get() = totalDaysTrained > 0
+
+    companion object {
+        fun from(entries: List<MuscleEntry>, today: LocalDate = LocalDate.now()) = HistorySummary(
+            totalDaysTrained = StatsCalculator.totalDaysTrained(entries),
+            averageDaysPerWeek = StatsCalculator.averageTrainingDaysPerWeek(entries, today = today),
+            muscleFrequency = StatsCalculator.frequencyByMuscle(entries),
+        )
+    }
+}
+
 data class HistoryUiState(
     val entries: List<MuscleEntry> = emptyList(),
+    /** Computed when the entries change, not on every selection change or recomposition. */
+    val summary: HistorySummary = HistorySummary(),
+    val isPro: Boolean = false,
     val customCategories: List<CustomCategory> = emptyList(),
     val weightUnit: WeightUnit = WeightUnit.KG,
     val selectedDate: LocalDate = LocalDate.now(),
@@ -49,6 +83,8 @@ data class HistoryUiState(
 class HistoryViewModel @Inject constructor(
     repository: MuscleRepository,
     prefs: UserPreferencesRepository,
+    proAccess: ProAccessManager,
+    private val pdfWriter: HistoryPdfWriter,
 ) : ViewModel() {
 
     private val selection = MutableStateFlow(
@@ -56,13 +92,16 @@ class HistoryViewModel @Inject constructor(
     )
 
     val uiState: StateFlow<HistoryUiState> = combine(
-        repository.entries,
+        repository.entries.map { it to HistorySummary.from(it) },
         repository.customCategories,
         prefs.weightUnit,
         selection,
-    ) { entries, custom, unit, (selected, month, expanded) ->
+        proAccess.isPro,
+    ) { (entries, summary), custom, unit, (selected, month, expanded), isPro ->
         HistoryUiState(
             entries = entries,
+            summary = summary,
+            isPro = isPro,
             customCategories = custom,
             weightUnit = unit,
             selectedDate = selected,
@@ -101,5 +140,37 @@ class HistoryViewModel @Inject constructor(
         val (selected, month, expanded) = selection.value
         // Expanding shows the month around the selected day.
         selection.value = Triple(selected, if (!expanded) selected else month, !expanded)
+    }
+
+    // MARK: - PDF export (Pro; the screen sends free users to the paywall)
+
+    private val _shareRequest = MutableStateFlow<HistoryShareRequest?>(null)
+
+    /** A written PDF for the screen to hand to the chooser, then clear with [shareHandled]. */
+    val shareRequest: StateFlow<HistoryShareRequest?> = _shareRequest.asStateFlow()
+
+    private val _exportFailed = MutableStateFlow(false)
+    val exportFailed: StateFlow<Boolean> = _exportFailed.asStateFlow()
+
+    fun export(from: LocalDate, through: LocalDate) {
+        val report = HistoryReport(uiState.value.entries, from, through)
+        viewModelScope.launch {
+            try {
+                val uri = withContext(Dispatchers.IO) { pdfWriter.write(report) }
+                _shareRequest.value = HistoryShareRequest(uri, report.dayCount)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _exportFailed.value = true
+            }
+        }
+    }
+
+    fun shareHandled() {
+        _shareRequest.value = null
+    }
+
+    fun exportErrorShown() {
+        _exportFailed.value = false
     }
 }
