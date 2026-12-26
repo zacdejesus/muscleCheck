@@ -7,8 +7,8 @@
 
 ## Where we are
 
-- Live on the App Store and Google Play (2.3.0).
-- Activation analytics (Phase 1) shipped on iOS in 2.2.2; Android in PR #44.
+- Live on the App Store (2.3.0) and Google Play (2.5.0, since 2026-12-26).
+- Activation analytics (Phase 1) shipped on iOS in 2.2.2 and on Android in 2.3.0.
 - Few users: no dashboard will say anything statistically yet. Look for **cliffs**, not
   percentages, and pair every number with a conversation (`analytics-plan.md` §13).
 
@@ -44,11 +44,6 @@ Each bet: the stage it moves, the hypothesis, and what would kill it.
   once numbers exist.
 - **Finish the store listing** (1. Acquisition): subtitle, keywords, ES + EN screenshots
   (iPhone 6.9" + iPad 13"), campaign links per channel. The cheapest lever we haven't pulled.
-- **Merge Stats into History** (4. Retention / polish): two screens answer "how much did I
-  train?". One screen based on History — summary cards on top, calendar + week detail, "What
-  you train most" (muscle frequency) at the bottom; drop the 8-week bar chart (the calendar
-  tells the same story). Fewer destinations in the home toolbar. Touches the paywall copy
-  ("Statistics" is a free item), the store listing and both platforms.
 - **Back up user data to iCloud** (4. Retention / trust): today every check, exercise and
   progress photo lives only in the local SwiftData store, so deleting the app or moving to a
   new iPhone wipes the user's whole history, with no way back short of restoring the entire
@@ -77,13 +72,6 @@ Each bet: the stage it moves, the hypothesis, and what would kill it.
 - **Streak reward**: 1 month of Pro at a 12-week streak — a habit reinforcer and a cheap
   conversion channel (RevenueCat supports promotional entitlements). Open: one-time or
   recurring? Reset on a broken streak?
-
-- **AI coach on Android via Firebase AI Logic (F12-A)**: Android has no coach today because
-  Apple Foundation Models only exist on iOS. Bring the same suggested day to Android with
-  Gemini through Firebase AI Logic (formerly "Vertex AI in Firebase"), inside the Firebase
-  project the app already uses for Analytics and Crashlytics. Pro-only (each call costs money,
-  unlike on-device). Kill signal: Android Pro users open it once and never again, or the
-  per-user cost eats the Pro margin.
 
 ### Parked — pull against the positioning
 Detailed per-set logging (F13), live timed sessions (F14), body weight/height profile (F15).
@@ -120,6 +108,7 @@ The pillars, as a filter for bets rather than a to-do list:
 | 2.2.1 | Home crash fix (`exercisesSummary`) + Crashlytics diagnostics + App Intents without `fatalError` |
 | 2.2.2 | Review prompt + activation analytics (Phase 1) |
 | 2.3.0 | iOS: AI coach on Private Cloud Compute with on-device fallback, routine scanning (iOS 27), exercise pictograms, iPhone Duo layout. Android (versionCode 3): targetSdk 36, add-sheet data-loss fix, complete color scheme and TalkBack labels, paywall hidden in release until RevenueCat |
+| 2.5.0 (Android) | Released 2026-12-26 (versionCode 6): AI coach on Gemini with on-device fallback, Pro purchases through RevenueCat, Stats merged into History, PDF export (Pro), double-back fix. 2.4.0 and 2.4.1 only reached internal testing |
 
 ### B. Shipped features
 
@@ -383,35 +372,26 @@ non-commercial → license ExerciseDB at the source (AscendAPI/RapidAPI) since t
 monetized; (2) the assets would bloat the bundle → ship a small subset per group or fetch on
 demand; (3) visual ideas only, gym only — never a path into per-set logging (that's F13).
 
-**F12-A · AI coach on Android (Firebase AI Logic / Vertex AI).** Added 2026-12-17.
-Android ships without the coach: FoundationModels is iOS-only, and nothing equivalent exists in
-the Android code. Same behavior as F12, different model.
+**F12-A · AI coach on Android (Firebase AI Logic).** Added 2026-12-17, built in #76, first
+released in 2.5.0. Same behavior as F12, different model.
 
-*Why this way*
-- **Real users get a missing feature:** parity with iOS for the suggested day.
-- **Revenue:** Pro-only on Android, sold through the RevenueCat entitlement that already exists.
-  On iOS the coach stays free (on-device, no per-call cost); on Android each call has a cost.
-- **Reuses the F12 work:** rotation stays in code (the `WorkoutEligibility` rule, ported to a
-  pure Kotlin function with the same tests), and the instruction/prompt is the one tuned in
-  `docs/feature12-prompt-tuning.md`. The model only picks 2 coherent groups from the eligible
-  ones + 3 exercises each. Only the model changes.
-- **Stack:** Firebase AI Logic SDK with Gemini (a Flash model) on the Vertex AI backend, in the
-  same Firebase project as Analytics/Crashlytics. Structured output with a JSON schema that
-  mirrors the iOS `@Generable` type.
+- **Free, like iOS.** The first plan was Pro-only because each call costs money. Kill signal:
+  users open it once and never again, or the cost per user isn't sustainable.
+- **Cost:** estimated at up to $0.002 per suggestion (Gemini 3.5 Flash-Lite at December 2026
+  prices, answers capped at 512 tokens), so about $5 a month for 100 people asking once a day.
+- **If usage grows:** cap free suggestions per day (e.g. 3) and give Pro more. It bounds the
+  cost and keeps the coach visible to free users. Not built; decide with real usage.
+- **Cloud first:** Gemini in the `eu` multi-region; the model name comes from Remote Config
+  (`coach_model`). Gemini Nano is the fallback on phones that have it (not tested on one yet).
+- **Rules in code:** rotation, exclusions and answer validation are ported from iOS. The model
+  only picks a coherent pair and its exercises.
+- **Guardrails:** App Check with Play Integrity, anonymous sign-in for a per-user quota, and a
+  budget alert, which warns but doesn't stop spending. Not confirmed: that the lowered quota
+  applies to the `eu` region.
+- **Data sent:** muscle group names, days since each was trained and session counts for the last
+  4 weeks. Never photos or health data.
 
-*Guardrails (before shipping)*
-- **Firebase App Check** enabled so the endpoint can't be called from outside the app.
-- **Per-user limit** (e.g. a few generations per day; the daily cache from F12 already covers
-  reopening) and a **budget alert** on the Google Cloud billing account.
-- **Data sent:** only the eligible group names and recent exercise names, never photos or
-  health data. Update the privacy policy and the Play data-safety form.
-- **Validate output in code:** groups must belong to the eligible set; otherwise retry once,
-  then fall back to a code-only suggestion.
-
-*Open questions*
-- Exact model and per-call cost at current pricing; daily limit per user.
-- Should iOS devices without Apple Intelligence also use this path (Pro)?
-- Spanish/English/French/Italian output quality vs the on-device model.
+*Open question:* should iOS devices without Apple Intelligence also use this path?
 
 **Writing to HealthKit — investigated 2026-09-17, not built.**
 - **Feasible, and half of it exists:** the `com.apple.developer.healthkit` entitlement is there
