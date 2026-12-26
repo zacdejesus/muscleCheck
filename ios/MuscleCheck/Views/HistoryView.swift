@@ -4,6 +4,9 @@ import SwiftData
 struct HistoryView: View {
   let entries: [MuscleEntry]
   let actions: DayLogActions
+  /// Shows the export button when set. The caller owns the Pro gate and the sheets,
+  /// so History renders the same with or without a StoreManager in the environment.
+  let onExport: (() -> Void)?
   @StateObject private var viewModel: HistoryViewModel
   @State private var editingDay: EditedDay?
 
@@ -13,9 +16,15 @@ struct HistoryView: View {
     var id: Date { date }
   }
 
-  init(entries: [MuscleEntry], actions: DayLogActions = .none, now: @escaping () -> Date = Date.init) {
+  init(
+    entries: [MuscleEntry],
+    actions: DayLogActions = .none,
+    onExport: (() -> Void)? = nil,
+    now: @escaping () -> Date = Date.init
+  ) {
     self.entries = entries
     self.actions = actions
+    self.onExport = onExport
     _viewModel = StateObject(wrappedValue: HistoryViewModel.create(with: entries, now: now))
   }
 
@@ -76,6 +85,15 @@ struct HistoryView: View {
     }
     .navigationTitle("workout_history")
     .navigationBarTitleDisplayMode(.large)
+    .toolbar {
+      if let onExport {
+        ToolbarItem(placement: .primaryAction) {
+          Button(action: onExport) {
+            Label("history_export_button", systemImage: "square.and.arrow.up")
+          }
+        }
+      }
+    }
     .onChange(of: entries) { _, newEntries in
       viewModel.entries = newEntries
     }

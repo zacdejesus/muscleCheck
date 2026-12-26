@@ -44,6 +44,9 @@ enum AnalyticsEvent: Equatable, Sendable {
     case coachGenerated(
         engine: CoachEngine, fallbackReason: CoachFallbackReason?, latencyMilliseconds: Int, pictogramCount: Int
     )
+    /// A History PDF left the app: the share sheet finished with an action, not just
+    /// opened. `rangeDays` is the length of the picked range, both ends included.
+    case historyExported(rangeDays: Int)
 
     var name: String {
         switch self {
@@ -53,6 +56,7 @@ enum AnalyticsEvent: Equatable, Sendable {
         case .exerciseAddStarted: return "exercise_add_started"
         case .exerciseAddCompleted: return "exercise_add_completed"
         case .coachGenerated: return "coach_generated"
+        case .historyExported: return "history_exported"
         }
     }
 
@@ -90,6 +94,8 @@ enum AnalyticsEvent: Equatable, Sendable {
             ]
             if let fallbackReason { params["fallback_reason"] = fallbackReason.rawValue }
             return params
+        case let .historyExported(rangeDays):
+            return ["range_days": rangeDays]
         }
     }
 
