@@ -1,14 +1,16 @@
 # Pending — where to start
 
-> Snapshot 2026-12-20. 2.3.0 is live on iOS and Android; `main` carries unreleased work since
-> (#66–#69). Priorities and funnel in `docs/roadmap.md`.
+> Snapshot 2026-12-26. iOS 2.3.0 is live. Android 2.5.0 was sent for review on 2026-12-26 (full
+> rollout); 2.3.0 stays live until it's approved. `main` carries unreleased iOS work (#66–#74).
+> Priorities and funnel in `docs/roadmap.md`.
 
 ## 🚨 Risks first
 
-- **Android Pro: code merged (#64), setup missing.** Release builds from `main` now show the
-  paywall. Don't ship Android until the outside setup is done: Play Console merchant account,
-  the three Play products, a service account in RevenueCat and the RevenueCat offering. Then
-  test a real purchase on a device.
+- **Android coach not seen on a real phone yet.** With 2.5.0 installed from Play on an emulator,
+  Gemini answers once Play Integrity returns a valid-device test response; without it, App Check
+  rejects the call. After release, check that `coach_generated` arrives with `engine=gemini`. If
+  it doesn't, the coach shows an error (or uses Gemini Nano where available); the rest of the
+  app isn't affected.
 - **PCC entitlement.** Without `com.apple.developer.private-cloud-compute`, FoundationModels traps
   (fatal error) instead of throwing, so an unsigned build crashes on "Suggested day". Build the
   simulator with signing on, and check every new provisioning profile.
@@ -94,7 +96,10 @@ Pending:
   back — the real validation of the 2.2.1 fix.
 - **Store listing:** subtitle, keywords, ES + EN screenshots (iPhone 6.9" + iPad 13"),
   campaign links (`ct=`) per channel.
-- **Play Data safety** after #44: App activity → App interactions + Crash logs, no ad ID.
+- [x] **Play Data safety**: published 2026-12-26, covering analytics, crash reports, purchases
+      and the coach. Update it with the privacy policy whenever the data the app sends changes.
+- [x] **Android Pro on Play**: products, RevenueCat and server notifications are set up. Monthly,
+      yearly and lifetime were bought with test cards on builds installed from Play.
 - **App Privacy** in App Store Connect (?) — Usage Data → Product Interaction, not linked to
   identity, no tracking. With the PCC coach: confirm nothing changes (data goes to Apple, not
   to us, and isn't stored).
@@ -138,4 +143,6 @@ Designed 2026-11-23. Order = build order. Merged in #69.
 - **CI:** add lint; later, TestFlight distribution.
 - **Release builds:** run `./gradlew clean` before an Android release build, and don't switch
   branches mid-build (a mixed tree shipped a stale APK once). New iOS snapshot suites go in the
-  CI skip list (`.github/workflows/ios.yml`).
+  CI skip list (`.github/workflows/ios.yml`). Don't run `lintRelease` in parallel with
+  `bundleRelease`: lint crashed once that way (`NoClassDefFoundError`) and passed when run on
+  its own.
