@@ -191,7 +191,8 @@ answer**. If the last part is empty, the event isn't instrumented.
 - **Pictogram coverage:** the `pictogram_coverage` mix. The coach writes exercises as free
   text and the app matches them to pictograms by name; if most suggestions land in `0` or
   `1-2`, matching isn't enough and the coach should pick from a closed exercise catalog.
-- **iOS only.** Android has no equivalent model; the event doesn't exist there.
+- **Android** sends the event since 2.5.0, with `engine=gemini` (cloud) or `on_device` (Gemini
+  Nano) and without `pictogram_coverage`. A failed suggestion sends nothing.
 
 ### 7.6 The paywall — **not instrumented**
 RevenueCat already has the whole monetization funnel. Duplicating it is work with the risk of
@@ -219,7 +220,7 @@ two numbers that don't match and nobody knows which to believe.
 | `session_logged` | Values are saved | `metric`, `target` (`group`/`exercise`), `source` |
 | `coach_opened` | The coach modal opens | `cached` |
 | `coach_regenerated` | "Give me another" | — |
-| `coach_generated` | The coach produced a suggestion (first or "another") | `engine` (`pcc`/`on_device`), `fallback_reason` (`unavailable`/`quota`/`network`/`service`/`timeout`/`invalid`/`rejected`/`other`; only when `engine=on_device` on iOS 27+), `latency_bucket` (`<2s`/`2-4s`/`4-6s`/`>6s`), `pictogram_coverage` (`0`/`1-2`/`3-4`/`5-6`: how many of the suggestion's exercises got a pictogram) |
+| `coach_generated` | The coach produced a suggestion (first or "another") | `engine` (`pcc` on iOS, `gemini` on Android, `on_device` on both), `fallback_reason` (`unavailable`/`quota`/`network`/`service`/`timeout`/`invalid`/`rejected`/`other`; only when `engine=on_device`, on iOS 27+ and Android), `latency_bucket` (`<2s`/`2-4s`/`4-6s`/`>6s`), `pictogram_coverage` (`0`/`1-2`/`3-4`/`5-6`: how many of the suggestion's exercises got a pictogram; iOS only) |
 | `permission_result` | Answer to a permission | `type` (`notifications`/`healthkit`/`photos`), `granted` |
 | `history_opened` | History opens | — |
 | `history_exported` | A History PDF was shared: the share sheet finished with an action, not just opened. Pro-only, so it also counts toward Pro engagement | `range_days` (length of the picked range, both ends included) |
