@@ -1,16 +1,18 @@
 # Pending — where to start
 
-> Snapshot 2026-12-26. iOS 2.3.0 and Android 2.5.0 are live (Android at full rollout
-> since 2026-12-26). `main` carries unreleased iOS work (#66–#74).
+> Snapshot 2026-12-28. iOS 2.5.0 (since 2026-12-28) and Android 2.5.0 (since 2026-12-26)
+> are live.
 > Priorities and funnel in `docs/roadmap.md`.
 
 ## 🚨 Risks first
 
-- **Android coach not seen on a real phone yet.** With 2.5.0 installed from Play on an emulator,
-  Gemini answers once Play Integrity returns a valid-device test response; without it, App Check
-  rejects the call. Now that it's live, check that `coach_generated` arrives with `engine=gemini`. If
-  it doesn't, the coach shows an error (or uses Gemini Nano where available); the rest of the
-  app isn't affected.
+- **Android coach: Gemini not confirmed on real phones.** One real phone produced a suggestion
+  by 2026-12-27, but the engine wasn't visible in reports yet. Check that new `coach_generated`
+  events arrive with `engine=gemini`. Failures send no event, so a phone where App Check rejects
+  the call doesn't show up in Analytics.
+- **Gemini spend cap.** Agent Platform (Vertex AI) usage in the Firebase project pauses at
+  $2 a month and resumes on the 1st. Enforcement can lag by minutes. While paused, the Android
+  coach falls back to Gemini Nano or shows an error. Other Google Cloud services aren't capped.
 - **PCC entitlement.** Without `com.apple.developer.private-cloud-compute`, FoundationModels traps
   (fatal error) instead of throwing, so an unsigned build crashes on "Suggested day". Build the
   simulator with signing on, and check every new provisioning profile.
@@ -103,8 +105,8 @@ Pending:
 - **App Privacy** in App Store Connect (?) — Usage Data → Product Interaction, not linked to
   identity, no tracking. With the PCC coach: confirm nothing changes (data goes to Apple, not
   to us, and isn't stored).
-- **GA4 custom dimensions** for `coach_generated`: `engine`, `fallback_reason`,
-  `latency_bucket` — unregistered, they don't show up in reports.
+- [x] **GA4 custom dimensions** for `coach_generated`: `engine`, `fallback_reason` and
+      `latency_bucket` registered 2026-12-28. Earlier events don't get them.
 
 ### Exercise logging follow-ups (iOS)
 
