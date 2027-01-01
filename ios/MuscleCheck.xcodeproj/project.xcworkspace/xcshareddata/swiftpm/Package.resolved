@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/zacdejesus/Assay.git",
       "state" : {
-        "revision" : "4738618a3b6745455c9234fb8b16bd3177b3c74a",
-        "version" : "0.3.0"
+        "revision" : "8b334bee2213c6426f632b02a84afdc1f2ab17c8",
+        "version" : "0.4.1"
       }
     },
     {
