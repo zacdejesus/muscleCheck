@@ -138,6 +138,13 @@ Designed 2026-11-23. Order = build order. Merged in #69.
 - **Assay in the test target** (#58): `MuscleCheckAITests` runs the coach's real prompts,
   schemas and fallback on `FakeModel`. When the coach's schema changes, update the fixtures
   in the same PR: CI tests the PR merged into `main`, and #60 broke them silently that way.
+- **Coach tapes** (Assay): `CoachTapeTests` replays four real Private Cloud Compute answers from
+  `MuscleCheckTests/__Cassettes__`. Changing the coach's English prompt, instructions or schema
+  means recording them again, and `COACH_DRIFT=1` asks PCC the same requests to see whether its
+  model got worse. Both commands are in the file's header; they run on a simulator.
+- **PCC deadline:** the first request of a process took 10.3 s and 5.8 s in two runs on a
+  simulator (2027-01-01), against the coach's 6 s limit; the rest took 2.0–3.3 s. Measure a cold
+  start on an iPhone.
 - **Dead code:** `ContentViewModel.saveSession(_:for:)` (iOS) and `HomeViewModel.saveSession` +
   the group-level `SessionLogSheet` (Android, `sessionEntry` is never set). Tested on iOS —
   decide whether to remove on both.

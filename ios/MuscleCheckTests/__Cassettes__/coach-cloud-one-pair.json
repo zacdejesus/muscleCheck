@@ -1,0 +1,133 @@
+{
+  "assay" : "0.4.1",
+  "interactions" : [
+    {
+      "key" : "4fc593d39079e6e9ba82d3021ccc5bb946c74fed75efb26373693f944616f627",
+      "provenance" : {
+        "assetIDs" : [
+          "com.apple.fm.language.instruct_server_v2.base_zap.generic_11.13.0",
+          "com.apple.fm.language.instruct_server_v2.fm_api.generic_11.230020.19"
+        ],
+        "recordedAt" : "2027-01-01T22:58:01Z",
+        "sampling" : {
+          "mode" : "greedy"
+        },
+        "seconds" : 2.26,
+        "systemVersion" : "6C321"
+      },
+      "request" : {
+        "history" : [
+
+        ],
+        "instructions" : "You are a gym coach.\nFrom the list of AVAILABLE groups, pick EXACTLY 2 that make a coherent day trained together (push: chest/shoulders/triceps; pull: back/biceps; legs: legs/abs).\nPick by index.\nFirst pick a coherent pair. Only when several coherent pairs are available, use the history to choose between them (prefer the least trained). Never trade coherence for history.\nThe focus label must describe the chosen groups.\nThe rationale is ONE short sentence to the user, in second person, about what they trained. Example: 'You haven't done back or biceps in 4 weeks, so today is a pull day.' If none was trained recently, say what day it is and why the groups go together (e.g. 'Push day: chest and shoulders work together').\nDon't explain how you chose: never use the words coherent, pair, list, index, history or sessions.\nFor EACH group give 3 exercises that work SPECIFICALLY that muscle; never put exercises from another group (e.g. no squats under biceps, no curls under triceps).\nAnswer in English.",
+        "options" : {
+          "includeSchemaInPrompt" : true,
+          "maximumResponseTokens" : 512,
+          "sampling" : {
+            "mode" : "greedy"
+          }
+        },
+        "prompt" : "Available groups (pick by index; last trained; sessions in the last 4 weeks):\n0=Chest: not in the last 4 weeks; 0\n1=Back: 4 days ago; 2\n2=Legs: 15 days ago; 1\n3=Biceps: 4 days ago; 1\n\nWhat training day (exactly 2 coherent groups + 3 exercises each) do you recommend for today? Write EVERYTHING in English: focus, exercises and rationale.",
+        "schema" : {
+          "$defs" : {
+            "CloudWorkoutBlock" : {
+              "additionalProperties" : false,
+              "properties" : {
+                "exercises" : {
+                  "description" : "Three exercises that train exactly what this group's name says",
+                  "items" : {
+                    "type" : "string"
+                  },
+                  "maxItems" : 3,
+                  "minItems" : 3,
+                  "type" : "array"
+                },
+                "groupIndex" : {
+                  "description" : "Index of the chosen muscle group, from the numbered list provided",
+                  "type" : "integer"
+                },
+                "groupName" : {
+                  "description" : "The chosen group's name, copied exactly as it appears in the list",
+                  "type" : "string"
+                }
+              },
+              "required" : [
+                "groupIndex",
+                "groupName",
+                "exercises"
+              ],
+              "title" : "CloudWorkoutBlock",
+              "type" : "object",
+              "x-order" : [
+                "groupIndex",
+                "groupName",
+                "exercises"
+              ]
+            }
+          },
+          "additionalProperties" : false,
+          "properties" : {
+            "blocks" : {
+              "description" : "Exactly 2 muscle groups that are coherent to train together today",
+              "items" : {
+                "$ref" : "#/$defs/CloudWorkoutBlock"
+              },
+              "maxItems" : 2,
+              "minItems" : 2,
+              "type" : "array"
+            },
+            "focus" : {
+              "description" : "Short label for the day that describes the two chosen groups",
+              "type" : "string"
+            },
+            "rationale" : {
+              "description" : "One short sentence to the user, in second person, on why this day given their history",
+              "type" : "string"
+            }
+          },
+          "required" : [
+            "blocks",
+            "focus",
+            "rationale"
+          ],
+          "title" : "CloudWorkoutSuggestion",
+          "type" : "object",
+          "x-order" : [
+            "blocks",
+            "focus",
+            "rationale"
+          ]
+        }
+      },
+      "response" : {
+        "json" : {
+          "blocks" : [
+            {
+              "exercises" : [
+                "Pull-ups",
+                "Bent-over rows",
+                "Seated cable rows"
+              ],
+              "groupIndex" : 1,
+              "groupName" : "Back"
+            },
+            {
+              "exercises" : [
+                "Barbell curls",
+                "Hammer curls",
+                "Concentration curls"
+              ],
+              "groupIndex" : 3,
+              "groupName" : "Biceps"
+            }
+          ],
+          "focus" : "Pull day: back and biceps",
+          "rationale" : "You trained back and biceps recently, so today is a pull day pairing them together."
+        },
+        "outputTokens" : 109
+      }
+    }
+  ],
+  "machine" : "Mac16,12",
+  "version" : 1
+}
